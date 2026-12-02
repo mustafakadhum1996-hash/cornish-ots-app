@@ -3,6 +3,7 @@ import {
   ListOrdered,
   Minus,
   Search,
+  Star,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -19,6 +20,8 @@ interface LeaderboardTableProps {
   onSelectDuelist: (row: LeaderboardRow) => void;
   tvMode?: boolean;
   showKcgnId?: boolean;
+  followedIds?: string[];
+  onToggleFollow?: (duelistId: string) => void;
 }
 
 export function LeaderboardTable({
@@ -29,9 +32,13 @@ export function LeaderboardTable({
   onSelectDuelist,
   tvMode = false,
   showKcgnId = true,
+  followedIds = [],
+  onToggleFollow,
 }: LeaderboardTableProps) {
   const [search, setSearch] = useState('');
   const [deckFilter, setDeckFilter] = useState('ALL');
+  const [onlyFollowing, setOnlyFollowing] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<'summary' | 'matrix'>('summary');
 
   const sortedRounds = useMemo(
@@ -53,6 +60,7 @@ export function LeaderboardTable({
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rows.filter((row) => {
+      if (onlyFollowing && !followedIds.includes(row.duelist.id)) return false;
       if (deckFilter !== 'ALL' && row.activeDeck !== deckFilter) return false;
       if (!q) return true;
       return (
@@ -61,7 +69,7 @@ export function LeaderboardTable({
         row.activeDeck.toLowerCase().includes(q)
       );
     });
-  }, [rows, search, deckFilter]);
+  }, [rows, search, deckFilter, onlyFollowing, followedIds]);
 
   return (
     <div className="panel">
@@ -108,6 +116,15 @@ export function LeaderboardTable({
                 />
               </div>
 
+              <button
+                type="button"
+                className={`follow-filter-chip ${onlyFollowing ? 'active' : ''}`}
+                onClick={() => setOnlyFollowing((v) => !v)}
+                aria-pressed={onlyFollowing}
+              >
+                ★ Following
+              </button>
+
               <select
                 className="select-input"
                 aria-label="Filter by Deck"
@@ -146,21 +163,19 @@ export function LeaderboardTable({
             </select>
           )}
 
-          <div className="tab-group" style={{ padding: 3 }}>
+          <div className="segmented-control">
             <button
               type="button"
-              className={`tab-btn ${viewMode === 'summary' ? 'active' : ''}`}
+              className={`segmented-btn ${viewMode === 'summary' ? 'active' : ''}`}
               onClick={() => setViewMode('summary')}
-              style={{ padding: '5px 10px', fontSize: '0.78rem' }}
             >
               <ListOrdered size={14} />
               Standings
             </button>
             <button
               type="button"
-              className={`tab-btn ${viewMode === 'matrix' ? 'active' : ''}`}
+              className={`segmented-btn ${viewMode === 'matrix' ? 'active' : ''}`}
               onClick={() => setViewMode('matrix')}
-              style={{ padding: '5px 10px', fontSize: '0.78rem' }}
             >
               <Grid3X3 size={14} />
               Round Matrix
@@ -174,7 +189,156 @@ export function LeaderboardTable({
           No duelists match the current filters or no rounds have been recorded yet.
         </div>
       ) : (
-        <div className="table-scroll">
+        <>
+        {!tvMode && viewMode === 'summary' && (
+          <div className="mobile-standings-list">
+            {filteredRows.map((row) => {
+              const isFollowed = followedIds.includes(row.duelist.id);
+              const isExpanded = expandedId === row.duelist.id;
+              const moveLabel =
+                row.rankDelta === null
+                  ? 'NEW'
+                  : row.rankDelta > 0
+                    ? `▲ ${row.rankDelta}`
+                    : row.rankDelta < 0
+                      ? `▼ ${Math.abs(row.rankDelta)}`
+                      : '— same';
+              const moveClass =
+                row.rankDelta === null
+                  ? 'move-new'
+                  : row.rankDelta > 0
+                    ? 'move-up'
+                    : row.rankDelta < 0
+                      ? 'move-down'
+                      : 'move-same';
+
+              return (
+                <div
+                  key={row.duelist.id}
+                  className={`mobile-player-card ${row.rank <= 3 ? `rank-${row.rank}` : ''} ${isExpanded ? 'expanded' : ''}`}
+                >
+                  <div
+                    className="mobile-player-main"
+                    role="button"
+                    tabIndex={0}
+                    aria-expanded={isExpanded}
+                    onClick={() =>
+                      setExpandedId((prev) =>
+                        prev === row.duelist.id ? null : row.duelist.id,
+                      )
+                    }
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setExpandedId((prev) =>
+                          prev === row.duelist.id ? null : row.duelist.id,
+                        );
+                      }
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className={`star-follow-btn ${isFollowed ? 'active' : ''}`}
+                      aria-label={isFollowed ? `Unfollow ${row.duelist.name}` : `Follow ${row.duelist.name}`}
+                      aria-pressed={isFollowed}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFollow?.(row.duelist.id);
+                      }}
+                    >
+                      <Star size={18} fill={isFollowed ? 'currentColor' : 'none'} />
+                    </button>
+
+                    <div className={`mobile-rank-num tabular-nums ${row.rank === 1 ? 'gold' : ''}`}>
+                      {row.rank}
+                    </div>
+
+                    <div className="mobile-player-info">
+                      <div className="mobile-player-name">{row.duelist.name}</div>
+                      <div className="mobile-player-sub tabular-nums">
+                        {row.activeDeck} · {row.wins}-{row.losses}-{row.draws}
+                      </div>
+                    </div>
+
+                    <div className="mobile-player-right">
+                      <div className="mobile-player-pts tabular-nums">{row.totalPoints}</div>
+                      <div className={`mobile-move-label ${moveClass}`}>{moveLabel}</div>
+                    </div>
+                  </div>
+
+                  {isExpanded && (
+                    <div className="mobile-player-details">
+                      <div className="mobile-detail-grid tabular-nums">
+                        <div>
+                          <span className="mobile-detail-label">Win Rate</span>
+                          <span className="mobile-detail-val">{row.matchWinPct.toFixed(1)}%</span>
+                        </div>
+                        <div>
+                          <span className="mobile-detail-label">OMW %</span>
+                          <span className="mobile-detail-val">
+                            {row.omwPct !== null ? `${row.omwPct.toFixed(1)}%` : '—'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="mobile-detail-label">Base Pts</span>
+                          <span className="mobile-detail-val">{row.totalPoints - row.bonusPoints}</span>
+                        </div>
+                        <div>
+                          <span className="mobile-detail-label">Bonus</span>
+                          <span className="mobile-detail-val">+{row.bonusPoints}</span>
+                        </div>
+                        <div>
+                          <span className="mobile-detail-label">Entries</span>
+                          <span className="mobile-detail-val">{row.roundsPlayed}</span>
+                        </div>
+                      </div>
+
+                      {sortedRounds.length > 0 && (
+                        <div className="mobile-round-results">
+                          {sortedRounds.map((round) => {
+                            const rr = row.roundBreakdown[round.id];
+                            if (!rr) return null;
+                            const outcome =
+                              rr.wins > rr.losses
+                                ? 'Win'
+                                : rr.losses > rr.wins
+                                  ? 'Loss'
+                                  : 'Draw';
+                            const cls =
+                              rr.wins > rr.losses
+                                ? 'win'
+                                : rr.losses > rr.wins
+                                  ? 'loss'
+                                  : 'draw';
+                            return (
+                              <span
+                                key={round.id}
+                                className={`mobile-round-pill ${cls} ${rr.dropped ? 'is-dropped' : ''}`}
+                              >
+                                R{round.number}: {outcome} ({rr.wins}-{rr.losses}
+                                {rr.draws > 0 ? `-${rr.draws}` : ''})
+                                {rr.dropped ? ' · dropped' : ''}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        className="btn mobile-profile-btn"
+                        onClick={() => onSelectDuelist(row)}
+                      >
+                        View Full Profile
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+        <div className="table-scroll standings-table-scroll">
           <table className="standings-table">
             <thead>
               <tr>
@@ -382,6 +546,7 @@ export function LeaderboardTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </div>
   );

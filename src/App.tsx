@@ -12,7 +12,7 @@ import {
   MonitorOff,
   Plus,
   RotateCcw,
-  Shield,
+  Star,
   Swords,
   Trophy,
   UserPlus,
@@ -30,6 +30,7 @@ import {
   RosterManager,
 } from './components/SeasonAndRosterModals';
 import { StartScreen } from './components/StartScreen';
+import cornishLogo from './assets/cornish-logo.jpg';
 import type { AppRole } from './components/StartScreen';
 import {
   computeDeckMetaStats,
@@ -66,6 +67,28 @@ export function App() {
   const [selectedDuelistId, setSelectedDuelistId] = useState<string | null>(null);
   const [showCreateSeason, setShowCreateSeason] = useState(false);
   const [showAddPlayer, setShowAddPlayer] = useState(false);
+  const [followedIds, setFollowedIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('cornish_ots_followed_ids');
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+  const toggleFollow = (duelistId: string) => {
+    setFollowedIds((prev) => {
+      const next = prev.includes(duelistId)
+        ? prev.filter((id) => id !== duelistId)
+        : [...prev, duelistId];
+      try {
+        localStorage.setItem('cornish_ots_followed_ids', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
   const [tvMode, setTvMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedJsonRef = useRef<string | null>(null);
@@ -309,22 +332,24 @@ export function App() {
     <div className={`app-shell ${tvMode ? 'tv-mode' : ''}`}>
       <header className="top-header">
         <div className="brand-group">
-          <div className="brand-emblem">
-            <Shield size={24} />
+          <div className="brand-emblem desktop-only">
+            <img src={cornishLogo} alt="Cornish Store OTS" className="brand-logo-img" />
           </div>
-          <div>
+          <div className="brand-text-wrap">
             <h1 className="brand-title">
-              {state.storeName}
-              <span className="ots-pill">OFFICIAL TOURNAMENT STORE</span>
-              <span className={`status-badge status-${activeSeason.status}`}>
+              <span className="brand-wordmark-desktop">{state.storeName}</span>
+              <span className="brand-wordmark-mobile">CORNISH</span>
+              <span className="ots-pill desktop-only">OFFICIAL TOURNAMENT STORE</span>
+              <span className="ots-pill mobile-only">OTS</span>
+              <span className={`status-badge desktop-only status-${activeSeason.status}`}>
                 {activeSeason.status}
               </span>
-              <span className={`role-badge role-${role}`}>
+              <span className={`role-badge desktop-only role-${role}`}>
                 {canEdit ? 'ADMIN' : 'VIEW ONLY'}
               </span>
               {isCloudConfigured && (
                 <span
-                  className={`cloud-badge cloud-${cloudStatus}`}
+                  className={`cloud-badge desktop-only cloud-${cloudStatus}`}
                   title={
                     cloudStatus === 'live'
                       ? 'Connected to the store server'
@@ -346,7 +371,7 @@ export function App() {
                 </span>
               )}
             </h1>
-            <p className="brand-subtitle">
+            <p className="brand-subtitle desktop-only">
               {activeSeason.name} • {activeSeason.subtitle}
             </p>
           </div>
@@ -354,7 +379,7 @@ export function App() {
 
         <div className="header-controls">
           <select
-            className="select-input"
+            className="select-input season-select-chip"
             aria-label="Select Season"
             value={activeSeason.id}
             onChange={(e) => handleSeasonChange(e.target.value)}
@@ -370,7 +395,7 @@ export function App() {
             <>
               <button
                 type="button"
-                className="btn"
+                className="btn desktop-only"
                 onClick={() => setShowAddPlayer(true)}
               >
                 <UserPlus size={15} />
@@ -378,7 +403,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                className="btn btn-gold"
+                className="btn btn-gold desktop-only"
                 onClick={() => setShowCreateSeason(true)}
               >
                 <Plus size={15} />
@@ -386,7 +411,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn desktop-only"
                 onClick={handleExportCsv}
                 title="Export standings to CSV"
               >
@@ -395,7 +420,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                className="btn"
+                className="btn desktop-only"
                 onClick={handleBackupData}
                 title="Export a backup file to share with other devices"
               >
@@ -404,7 +429,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost desktop-only"
                 onClick={handleResetDemo}
                 title="Reset Demo Data"
               >
@@ -412,7 +437,7 @@ export function App() {
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="btn btn-ghost desktop-only"
                 onClick={handleLock}
                 title="Lock admin mode and return to view-only"
               >
@@ -424,7 +449,7 @@ export function App() {
           {!tvMode && !canEdit && (
             <button
               type="button"
-              className="btn"
+              className="btn desktop-only"
               onClick={() => fileInputRef.current?.click()}
               title="Load the store data file shared by the admin"
             >
@@ -435,7 +460,7 @@ export function App() {
 
           <button
             type="button"
-            className={`btn ${tvMode ? 'btn-gold' : ''}`}
+            className={`btn desktop-only ${tvMode ? 'btn-gold' : ''}`}
             onClick={() => {
               setTvMode((v) => !v);
               setActiveTab('leaderboard');
@@ -447,6 +472,36 @@ export function App() {
           </button>
         </div>
       </header>
+
+      {!tvMode && (() => {
+        const totalRounds = Math.max(activeSeason.rounds.length, 6);
+        const currentCount = activeSeason.rounds.length;
+        const latestRound = activeSeason.rounds[activeSeason.rounds.length - 1];
+        const updatedLabel = latestRound?.date
+          ? new Date(latestRound.date).toLocaleDateString(undefined, {
+              month: 'short',
+              day: 'numeric',
+            })
+          : 'No rounds yet';
+        return (
+          <div className="round-progress-strip" aria-label="Season round progress">
+            <div className="round-progress-text">
+              <span className="round-progress-count tabular-nums">
+                Round {currentCount} of {totalRounds}
+              </span>
+              <span className="round-progress-updated">Updated {updatedLabel}</span>
+            </div>
+            <div className="round-progress-segments" role="progressbar" aria-valuenow={currentCount} aria-valuemin={0} aria-valuemax={totalRounds}>
+              {Array.from({ length: totalRounds }).map((_, idx) => (
+                <span
+                  key={idx}
+                  className={`round-progress-seg ${idx < currentCount ? 'filled' : ''}`}
+                />
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       <input
         ref={fileInputRef}
@@ -564,6 +619,66 @@ export function App() {
 
       {activeTab === 'leaderboard' && (
         <>
+          {!tvMode && (() => {
+            const myRow = leaderboard.find((r) => followedIds.includes(r.duelist.id));
+            if (!myRow) return null;
+            const leader = leaderboard[0];
+            const ptsBehind = leader ? Math.max(0, leader.totalPoints - myRow.totalPoints) : 0;
+            const statusText =
+              myRow.rank === 1
+                ? 'leading'
+                : `${ptsBehind} pts behind #1`;
+            const visibleRounds =
+              throughRoundNumber !== null
+                ? activeSeason.rounds.filter((r) => r.number <= throughRoundNumber)
+                : activeSeason.rounds;
+            return (
+              <section className="my-season-card" aria-label="My Season">
+                <div className="my-season-header">
+                  <div className="my-season-title-row">
+                    <Star size={16} fill="currentColor" />
+                    <span className="my-season-kicker">MY SEASON</span>
+                    <span className="my-season-name">{myRow.duelist.name}</span>
+                  </div>
+                  <span className="my-season-rank tabular-nums">#{myRow.rank}</span>
+                </div>
+                <div className="my-season-stats">
+                  <span className="my-season-pts tabular-nums">{myRow.totalPoints} pts</span>
+                  <span className="my-season-record tabular-nums">
+                    {myRow.wins}-{myRow.losses}-{myRow.draws}
+                  </span>
+                  <span className="my-season-gap">{statusText}</span>
+                </div>
+                {visibleRounds.length > 0 && (
+                  <div className="my-season-rounds">
+                    {visibleRounds.map((round) => {
+                      const res = myRow.roundBreakdown[round.id];
+                      const label = !res
+                        ? '—'
+                        : res.wins > res.losses
+                          ? 'Win'
+                          : res.losses > res.wins
+                            ? 'Loss'
+                            : 'Draw';
+                      const cls = !res
+                        ? 'absent'
+                        : res.wins > res.losses
+                          ? 'win'
+                          : res.losses > res.wins
+                            ? 'loss'
+                            : 'draw';
+                      return (
+                        <span key={round.id} className={`my-round-chip ${cls}`}>
+                          R{round.number} {label}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })()}
+
           <PodiumShowcase
             topThree={leaderboard.slice(0, 3)}
             onSelectDuelist={(row) => setSelectedDuelistId(row.duelist.id)}
@@ -577,6 +692,8 @@ export function App() {
             onSelectDuelist={(row) => setSelectedDuelistId(row.duelist.id)}
             tvMode={tvMode}
             showKcgnId={canEdit}
+            followedIds={followedIds}
+            onToggleFollow={toggleFollow}
           />
         </>
       )}
@@ -625,6 +742,43 @@ export function App() {
           onClose={() => setShowCreateSeason(false)}
           onCreateSeason={handleCreateSeason}
         />
+      )}
+
+      {!tvMode && (
+        <nav className="mobile-bottom-nav" aria-label="Mobile Navigation">
+          <button
+            type="button"
+            className={`mobile-nav-item ${activeTab === 'leaderboard' ? 'active' : ''}`}
+            onClick={() => setActiveTab('leaderboard')}
+          >
+            <Trophy size={24} />
+            <span>Leaderboard</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-nav-item ${activeTab === 'rounds' ? 'active' : ''}`}
+            onClick={() => setActiveTab('rounds')}
+          >
+            <CalendarDays size={24} />
+            <span>Rounds</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-nav-item ${activeTab === 'meta' ? 'active' : ''}`}
+            onClick={() => setActiveTab('meta')}
+          >
+            <BarChart3 size={24} />
+            <span>Decks</span>
+          </button>
+          <button
+            type="button"
+            className={`mobile-nav-item ${activeTab === 'roster' ? 'active' : ''}`}
+            onClick={() => setActiveTab('roster')}
+          >
+            <Users size={24} />
+            <span>Players</span>
+          </button>
+        </nav>
       )}
     </div>
   );
