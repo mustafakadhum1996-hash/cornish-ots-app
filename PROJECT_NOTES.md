@@ -40,6 +40,13 @@ Run from `d:\YuGiOhOTSApp` (use `npm.cmd` in PowerShell if `.ps1` scripts are re
 - `backups/cornish-ots-checkpoint-2026-12-01-final.zip` — Latest checkpoint including Large Score Entry window, **Cornish Store OTS** branding, optional Konami IDs, and these project notes.
 - `backups/pre-android-backup-2026-12-01.zip` — Source snapshot taken before the Android (Capacitor) conversion.
 
+## Web hosting (GitHub Pages)
+
+- Public web app: **https://mustafakadhum1996-hash.github.io/cornish-ots-app/** — friends just open it and tap START (view-only, live-synced with Supabase).
+- Repo: https://github.com/mustafakadhum1996-hash/cornish-ots-app (public source only; `.env` and Supabase secrets stay local / in repo secrets).
+- `.github/workflows/deploy-pages.yml` builds `dist` and publishes on every push to `main`; `vite.config.ts` uses `base: './'` so assets resolve under the Pages subpath.
+- Dev server equivalent: `npm run dev` → http://localhost:5173.
+
 ## Android App (Capacitor)
 
 The same React build also ships as a native Android app via Capacitor. The device keeps all data locally in the WebView's `localStorage`, so the APK behaves exactly like the web app but works offline.
