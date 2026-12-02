@@ -1,6 +1,8 @@
 import {
   BarChart3,
   CalendarDays,
+  Cloud,
+  CloudOff,
   Crown,
   Download,
   FileDown,
@@ -34,6 +36,13 @@ import {
   computeSeasonLeaderboard,
 } from './engine/leaderboard';
 import type { Duelist, LeaderboardRow, Round, Season, StoreAppState } from './types';
+import {
+  fetchRemoteState,
+  isCloudConfigured,
+  pushRemoteState,
+  signOutAdmin,
+  subscribeRemoteState,
+} from './utils/cloud';
 import { shareTextFile } from './utils/files';
 import {
   clearStoreState,
@@ -49,6 +58,9 @@ type ActiveTab = 'leaderboard' | 'rounds' | 'meta' | 'roster';
 export function App() {
   const [state, setState] = useState<StoreAppState>(() => loadStoreState());
   const [role, setRole] = useState<AppRole | null>(null);
+  const [cloudStatus, setCloudStatus] = useState<'connecting' | 'live' | 'offline'>(
+    isCloudConfigured ? 'connecting' : 'offline',
+  );
   const [activeTab, setActiveTab] = useState<ActiveTab>('leaderboard');
   const [throughRoundNumber, setThroughRoundNumber] = useState<number | null>(null);
   const [selectedDuelistId, setSelectedDuelistId] = useState<string | null>(null);
@@ -56,10 +68,64 @@ export function App() {
   const [showAddPlayer, setShowAddPlayer] = useState(false);
   const [tvMode, setTvMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastSyncedJsonRef = useRef<string | null>(null);
+  const stateJsonRef = useRef('');
+  const canEdit = role === 'admin';
 
   useEffect(() => {
     saveStoreState(state);
+    stateJsonRef.current = JSON.stringify(state);
   }, [state]);
+
+  useEffect(() => {
+    if (!isCloudConfigured) return;
+    let cancelled = false;
+
+    const unsubscribe = subscribeRemoteState(
+      (remote) => {
+        const json = JSON.stringify(remote);
+        if (json === lastSyncedJsonRef.current || json === stateJsonRef.current) return;
+        lastSyncedJsonRef.current = json;
+        setState(remote);
+      },
+      (status) => setCloudStatus(status),
+    );
+
+    fetchRemoteState()
+      .then((remote) => {
+        if (cancelled) return;
+        if (remote) {
+          lastSyncedJsonRef.current = JSON.stringify(remote);
+          setState(remote);
+        }
+        setCloudStatus('live');
+      })
+      .catch(() => {
+        if (!cancelled) setCloudStatus('offline');
+      });
+
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isCloudConfigured || !canEdit) return;
+    const json = JSON.stringify(state);
+    if (json === lastSyncedJsonRef.current) return;
+
+    const timer = window.setTimeout(() => {
+      pushRemoteState(state)
+        .then(() => {
+          lastSyncedJsonRef.current = json;
+          setCloudStatus('live');
+        })
+        .catch(() => setCloudStatus('offline'));
+    }, 800);
+
+    return () => window.clearTimeout(timer);
+  }, [state, canEdit]);
 
   const activeSeason = useMemo(
     () =>
@@ -225,10 +291,18 @@ export function App() {
     }
   };
 
-  const canEdit = role === 'admin';
+  const handleEnter = (nextRole: AppRole) => {
+    if (nextRole === 'viewer') void signOutAdmin();
+    setRole(nextRole);
+  };
+
+  const handleLock = () => {
+    void signOutAdmin();
+    setRole('viewer');
+  };
 
   if (!role) {
-    return <StartScreen onEnter={setRole} />;
+    return <StartScreen onEnter={handleEnter} />;
   }
 
   return (
@@ -248,6 +322,29 @@ export function App() {
               <span className={`role-badge role-${role}`}>
                 {canEdit ? 'ADMIN' : 'VIEW ONLY'}
               </span>
+              {isCloudConfigured && (
+                <span
+                  className={`cloud-badge cloud-${cloudStatus}`}
+                  title={
+                    cloudStatus === 'live'
+                      ? 'Connected to the store server'
+                      : cloudStatus === 'connecting'
+                        ? 'Connecting to the store server'
+                        : 'Offline — showing saved data'
+                  }
+                >
+                  {cloudStatus === 'offline' ? (
+                    <CloudOff size={11} />
+                  ) : (
+                    <Cloud size={11} />
+                  )}
+                  {cloudStatus === 'live'
+                    ? 'LIVE'
+                    : cloudStatus === 'connecting'
+                      ? 'SYNCING'
+                      : 'OFFLINE'}
+                </span>
+              )}
             </h1>
             <p className="brand-subtitle">
               {activeSeason.name} • {activeSeason.subtitle}
@@ -316,7 +413,7 @@ export function App() {
               <button
                 type="button"
                 className="btn btn-ghost"
-                onClick={() => setRole('viewer')}
+                onClick={handleLock}
                 title="Lock admin mode and return to view-only"
               >
                 <Lock size={15} />

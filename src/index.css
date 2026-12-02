@@ -1066,6 +1066,36 @@ body {
   border: 1px solid rgba(148, 163, 184, 0.28);
 }
 
+.cloud-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+}
+
+.cloud-live {
+  background: rgba(52, 211, 153, 0.12);
+  color: var(--emerald-400);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+.cloud-connecting {
+  background: rgba(56, 189, 248, 0.1);
+  color: var(--cyan-400);
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.cloud-offline {
+  background: rgba(244, 63, 94, 0.1);
+  color: var(--rose-400);
+  border: 1px solid rgba(244, 63, 94, 0.3);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1152,7 +1182,7 @@ body {
   color: var(--text-secondary);
 }
 
-.start-pin-label {
+.start-field-label {
   font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -1160,17 +1190,17 @@ body {
   color: var(--text-secondary);
 }
 
-.start-pin-input {
+.start-field {
   width: 100%;
-  padding: 12px 16px;
-  font-size: 1.5rem;
-  letter-spacing: 0.5em;
-  text-align: center;
+  padding: 11px 14px;
+  font-size: 0.95rem;
+  text-align: left;
 }
 
-.start-pin-error {
+.start-login-error {
   font-size: 0.8rem;
   color: var(--rose-400);
+  text-align: center;
 }
 
 .start-footnote {

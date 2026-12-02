@@ -1,7 +1,7 @@
 import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import logo from '../assets/cornish-logo.jpg';
-import { ADMIN_PIN } from '../config';
+import { signInAdmin } from '../utils/cloud';
 
 export type AppRole = 'admin' | 'viewer';
 
@@ -10,18 +10,30 @@ interface StartScreenProps {
 }
 
 export function StartScreen({ onEnter }: StartScreenProps) {
-  const [showPin, setShowPin] = useState(false);
-  const [pin, setPin] = useState('');
-  const [error, setError] = useState(false);
+  const [showLogin, setShowLogin] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const submitPin = (e: React.FormEvent) => {
+  const submitLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === ADMIN_PIN) {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await signInAdmin(email.trim(), password);
       onEnter('admin');
-      return;
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '';
+      setError(
+        message.toLowerCase().includes('invalid')
+          ? 'Wrong email or password.'
+          : 'Could not sign in. Check your internet connection and try again.',
+      );
+      setPassword('');
+      setBusy(false);
     }
-    setError(true);
-    setPin('');
   };
 
   return (
@@ -38,7 +50,7 @@ export function StartScreen({ onEnter }: StartScreenProps) {
         Yu-Gi-Oh! OTS Season Leaderboard
       </div>
 
-      {!showPin ? (
+      {!showLogin ? (
         <div className="start-actions">
           <button
             type="button"
@@ -51,42 +63,60 @@ export function StartScreen({ onEnter }: StartScreenProps) {
           <button
             type="button"
             className="start-admin-btn"
-            onClick={() => setShowPin(true)}
+            onClick={() => setShowLogin(true)}
           >
             <Lock size={13} />
             Store admin access
           </button>
         </div>
       ) : (
-        <form className="start-actions" onSubmit={submitPin}>
-          <label className="start-pin-label" htmlFor="admin-pin">
-            Admin PIN
+        <form className="start-actions" onSubmit={submitLogin}>
+          <label className="start-field-label" htmlFor="admin-email">
+            Admin email
           </label>
           <input
-            id="admin-pin"
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
+            id="admin-email"
+            type="email"
+            inputMode="email"
+            autoComplete="username"
             autoFocus
-            className="text-input start-pin-input font-mono"
-            value={pin}
-            placeholder="••••"
+            className="text-input start-field"
+            value={email}
             onChange={(e) => {
-              setPin(e.target.value);
-              setError(false);
+              setEmail(e.target.value);
+              setError(null);
             }}
           />
-          {error && <div className="start-pin-error">Incorrect PIN — try again.</div>}
-          <button type="submit" className="btn btn-gold start-btn" disabled={!pin}>
-            Unlock Admin Mode
+          <label className="start-field-label" htmlFor="admin-password">
+            Password
+          </label>
+          <input
+            id="admin-password"
+            type="password"
+            autoComplete="current-password"
+            className="text-input start-field"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setError(null);
+            }}
+          />
+          {error && <div className="start-login-error">{error}</div>}
+          <button
+            type="submit"
+            className="btn btn-gold start-btn"
+            disabled={busy || !email.trim() || !password}
+          >
+            {busy ? 'Signing in…' : 'Sign In'}
           </button>
           <button
             type="button"
             className="start-admin-btn"
             onClick={() => {
-              setShowPin(false);
-              setPin('');
-              setError(false);
+              setShowLogin(false);
+              setEmail('');
+              setPassword('');
+              setError(null);
             }}
           >
             Back to start
@@ -95,7 +125,7 @@ export function StartScreen({ onEnter }: StartScreenProps) {
       )}
 
       <div className="start-footnote">
-        View-only for guests • Admin can record rounds, players &amp; prizing
+        View-only for guests • Admin signs in to record rounds, players &amp; prizing
       </div>
     </div>
   );

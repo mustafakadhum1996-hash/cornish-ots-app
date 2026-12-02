@@ -28,8 +28,9 @@ Run from `d:\YuGiOhOTSApp` (use `npm.cmd` in PowerShell if `.ps1` scripts are re
 - `src/components/RoundsManager.tsx` — Two-step **Round Setup & Players** → **Large Score Entry Window (`96vw × 92vh`)** with `+`/`-` steppers, one-tap record presets (`4-0`, `3-1`, etc.), `Auto-Rank Placements`, inline walk-in player add (optional Konami ID), and Match Pairings mode.
 - `src/components/MetaAnalytics.tsx` — Deck representation, win rates, and season scoring rules summary.
 - `src/components/SeasonAndRosterModals.tsx` — Roster manager (add/inline-edit player name & optional Konami ID), header `Add Player` modal, and `CreateSeasonModal`.
-- `src/components/StartScreen.tsx` — Launch screen with the Cornish Store logo, **Start** (view-only) button, and **Store admin access** PIN unlock.
-- `src/config.ts` — `ADMIN_PIN` (default `2468`).
+- `src/components/StartScreen.tsx` — Launch screen with the Cornish Store logo: **Start** (view-only) and **Store admin access** (Supabase email + password sign-in).
+- `src/utils/cloud.ts` — Supabase client, admin sign-in/out, remote fetch/push of the single `store_state` row, and realtime subscription.
+- `supabase/schema.sql` — One-time database setup (table + RLS + realtime publication).
 - `src/utils/files.ts` — Saves text files: Android share sheet via Filesystem + Share, browser download on web.
 - `src/App.tsx` & `src/index.css` — Main shell, role gating (`viewer` vs `admin`), KPI summary strip, TV Display mode, and dark obsidian/gold styling.
 
@@ -51,20 +52,23 @@ The same React build also ships as a native Android app via Capacitor. The devic
 - CSV export on Android writes to the cache dir and opens the Android share sheet (`@capacitor/share` + `@capacitor/filesystem`).
 - The native splash screen uses the Cornish Store logo from `assets/cornish-logo.jpg` (composed in `assets/splash.png`).
 
-### Start screen, roles, and sharing data
+### Start screen, roles, and cloud sync
 
-- Every launch shows the logo start screen. **Start** enters view-only mode; **Store admin access** + PIN `2468` enters Admin mode.
-- Viewer mode hides every edit control (header actions, round scoring, roster editing) and shows a `VIEW ONLY` badge. Admin mode shows an `ADMIN` badge and a lock button to return to view-only.
-- Data lives per device in `localStorage`. To give viewers the store's real standings:
-  1. Admin taps **Backup** → share the `cornish-ots-data-<date>.json` file (WhatsApp, Drive, etc.).
-  2. Viewer taps **Load Data** on their phone, picks that file, and confirms replacing local data.
-- The backup file wraps the state as `{ app: 'cornish-ots-data', version: 1, state }`; imports are validated and store-name-migrated by `parseStoreDataFile` in `src/utils/storage.ts`.
+- Every launch shows the logo start screen. **Start** enters view-only mode; **Store admin access** signs in with the store's Supabase admin email + password and enters Admin mode.
+- Viewer mode hides every edit control (header actions, round scoring, roster editing) and shows a `VIEW ONLY` badge. Admin mode shows an `ADMIN` badge, a `LIVE`/`OFFLINE` cloud badge, and a lock button that signs out and returns to view-only.
+- **Cloud sync (Supabase):** the whole store state lives in one row of `public.store_state` (`id = 1`, `state jsonb`). Guests read it; only the signed-in admin can insert/update. Realtime streams each save to every connected phone within seconds; admin saves are debounced ~800 ms and the last synced JSON is tracked to ignore echoes.
+- Offline: the app still loads the last state from `localStorage` (`yugioh_ots_store_app_v1`) and shows `OFFLINE`; admin sign-in requires internet.
+- Supabase setup (one time):
+  1. Run `supabase/schema.sql` in the dashboard SQL Editor.
+  2. Authentication → Users → Add user (the admin email + password), and disable "Allow new users to sign up" so nobody else can create an account.
+  3. Fill `.env` with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (see `.env.example`; `.env` is git-ignored).
+- JSON file backup/import stays as an offline fallback: admin **Backup** → share `cornish-ots-data-<date>.json`; viewer **Load Data** to restore (`{ app: 'cornish-ots-data', version: 1, state }`, validated by `parseStoreDataFile`).
 
 ### Android commands
 
 - **Build web + copy into Android:** `npm.cmd run android:sync`
 - **Open in Android Studio:** `npm.cmd run android:open`
-- **Build debug APK:** `npm.cmd run android:apk` → output at `android/app/build/outputs/apk/debug/app-debug.apk` (a copy is kept at `Cornish-OTS-1.1-debug.apk` in the project root)
+- **Build debug APK:** `npm.cmd run android:apk` → output at `android/app/build/outputs/apk/debug/app-debug.apk` (a copy is kept at `Cornish-OTS-1.2-debug.apk` in the project root)
 - **Install on a USB-connected device:** `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`
 
 Build requirements: **JDK 21** (the Capacitor Android plugin module pins a Java 21 toolchain, so JDK 17 or 25 will fail), Android SDK platform 37 / build-tools 36, and `ANDROID_HOME` pointing at the SDK. A JDK 21 (Temurin 21.0.13.1) is installed at `%USERPROFILE%\.jdks\jdk-21.0.13.1+2`; set `JAVA_HOME` to it before building:

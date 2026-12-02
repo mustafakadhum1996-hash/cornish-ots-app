@@ -4,7 +4,7 @@ import type { LeaderboardRow, Season, StoreAppState } from '../types';
 const STORAGE_KEY = 'yugioh_ots_store_app_v1';
 const DATA_FILE_MARKER = 'cornish-ots-data';
 
-function normalizeStoreState(value: unknown): StoreAppState | null {
+export function normalizeStoreState(value: unknown): StoreAppState | null {
   if (!value || typeof value !== 'object') return null;
   const parsed = value as StoreAppState;
   if (
