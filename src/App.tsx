@@ -567,6 +567,7 @@ export function App() {
           <PodiumShowcase
             topThree={leaderboard.slice(0, 3)}
             onSelectDuelist={(row) => setSelectedDuelistId(row.duelist.id)}
+            showKcgnId={canEdit}
           />
           <LeaderboardTable
             rows={leaderboard}
@@ -575,6 +576,7 @@ export function App() {
             onThroughRoundChange={setThroughRoundNumber}
             onSelectDuelist={(row) => setSelectedDuelistId(row.duelist.id)}
             tvMode={tvMode}
+            showKcgnId={canEdit}
           />
         </>
       )}
@@ -600,12 +602,14 @@ export function App() {
           onUpdateDuelist={handleUpdateDuelist}
           onDeleteDuelist={handleDeleteDuelist}
           readOnly={!canEdit}
+          showKcgnId={canEdit}
         />
       )}
 
       <DuelistProfileModal
         row={selectedDuelistRow}
         onClose={() => setSelectedDuelistId(null)}
+        showKcgnId={canEdit}
       />
 
       {showAddPlayer && (

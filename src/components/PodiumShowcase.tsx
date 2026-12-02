@@ -5,11 +5,13 @@ import { AttributeBadge } from './AttributeBadge';
 interface PodiumShowcaseProps {
   topThree: LeaderboardRow[];
   onSelectDuelist: (row: LeaderboardRow) => void;
+  showKcgnId?: boolean;
 }
 
 export function PodiumShowcase({
   topThree,
   onSelectDuelist,
+  showKcgnId = true,
 }: PodiumShowcaseProps) {
   if (topThree.length === 0) return null;
 
@@ -57,7 +59,7 @@ export function PodiumShowcase({
           <div className="podium-meta">
             <AttributeBadge attribute={row.duelist.attribute} />
             <span className="deck-tag">{row.activeDeck}</span>
-            {row.duelist.kcgnId && (
+            {showKcgnId && row.duelist.kcgnId && (
               <span className="font-mono" style={{ fontSize: '0.72rem' }}>
                 ID {row.duelist.kcgnId}
               </span>

@@ -20,6 +20,7 @@ interface RosterManagerProps {
   onUpdateDuelist: (duelist: Duelist) => void;
   onDeleteDuelist: (duelistId: string) => void;
   readOnly?: boolean;
+  showKcgnId?: boolean;
 }
 
 export function RosterManager({
@@ -29,6 +30,7 @@ export function RosterManager({
   onUpdateDuelist,
   onDeleteDuelist,
   readOnly = false,
+  showKcgnId = true,
 }: RosterManagerProps) {
   const [name, setName] = useState('');
   const [kcgnId, setKcgnId] = useState('');
@@ -161,7 +163,7 @@ export function RosterManager({
             <thead>
               <tr>
                 <th>Player</th>
-                <th>Konami ID</th>
+                {showKcgnId && <th>Konami ID</th>}
                 <th>Primary Deck</th>
                 <th>Joined</th>
                 {!readOnly && <th className="num">Actions</th>}
@@ -210,24 +212,26 @@ export function RosterManager({
                         </div>
                       )}
                     </td>
-                    <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
-                      {isEditing ? (
-                        <input
-                          type="text"
-                          className="text-input font-mono"
-                          placeholder="Optional"
-                          style={{ padding: '5px 8px', width: 130 }}
-                          value={editDraft.kcgnId}
-                          onChange={(e) =>
-                            setEditDraft({ ...editDraft, kcgnId: e.target.value })
-                          }
-                        />
-                      ) : d.kcgnId ? (
-                        d.kcgnId
-                      ) : (
-                        <span style={{ color: 'var(--text-muted)' }}>—</span>
-                      )}
-                    </td>
+                    {showKcgnId && (
+                      <td className="font-mono" style={{ color: 'var(--text-secondary)' }}>
+                        {isEditing ? (
+                          <input
+                            type="text"
+                            className="text-input font-mono"
+                            placeholder="Optional"
+                            style={{ padding: '5px 8px', width: 130 }}
+                            value={editDraft.kcgnId}
+                            onChange={(e) =>
+                              setEditDraft({ ...editDraft, kcgnId: e.target.value })
+                            }
+                          />
+                        ) : d.kcgnId ? (
+                          d.kcgnId
+                        ) : (
+                          <span style={{ color: 'var(--text-muted)' }}>—</span>
+                        )}
+                      </td>
+                    )}
                     <td>
                       {isEditing ? (
                         <input

@@ -18,6 +18,7 @@ interface LeaderboardTableProps {
   onThroughRoundChange: (roundNumber: number | null) => void;
   onSelectDuelist: (row: LeaderboardRow) => void;
   tvMode?: boolean;
+  showKcgnId?: boolean;
 }
 
 export function LeaderboardTable({
@@ -27,6 +28,7 @@ export function LeaderboardTable({
   onThroughRoundChange,
   onSelectDuelist,
   tvMode = false,
+  showKcgnId = true,
 }: LeaderboardTableProps) {
   const [search, setSearch] = useState('');
   const [deckFilter, setDeckFilter] = useState('ALL');
@@ -256,7 +258,7 @@ export function LeaderboardTable({
                         <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                           {row.duelist.name}
                         </div>
-                        {row.duelist.kcgnId && (
+                        {showKcgnId && row.duelist.kcgnId && (
                           <div
                             className="font-mono"
                             style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}

@@ -5,11 +5,13 @@ import { AttributeBadge } from './AttributeBadge';
 interface DuelistProfileModalProps {
   row: LeaderboardRow | null;
   onClose: () => void;
+  showKcgnId?: boolean;
 }
 
 export function DuelistProfileModal({
   row,
   onClose,
+  showKcgnId = true,
 }: DuelistProfileModalProps) {
   if (!row) return null;
 
@@ -67,7 +69,7 @@ export function DuelistProfileModal({
                 marginTop: 4,
               }}
             >
-              {row.duelist.kcgnId ? `KCGN ${row.duelist.kcgnId} • ` : ''}
+              {showKcgnId && row.duelist.kcgnId ? `KCGN ${row.duelist.kcgnId} • ` : ''}
               Active Deck: {row.activeDeck}
             </div>
           </div>

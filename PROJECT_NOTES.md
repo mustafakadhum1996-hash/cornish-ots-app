@@ -62,7 +62,8 @@ The same React build also ships as a native Android app via Capacitor. The devic
 ### Start screen, roles, and cloud sync
 
 - Every launch shows the logo start screen. **Start** enters view-only mode; **Store admin access** signs in with the store's Supabase admin email + password and enters Admin mode.
-- Viewer mode hides every edit control (header actions, round scoring, roster editing) and shows a `VIEW ONLY` badge. Admin mode shows an `ADMIN` badge, a `LIVE`/`OFFLINE` cloud badge, and a lock button that signs out and returns to view-only.
+- Viewer mode hides every edit control (header actions, round scoring, roster editing) and shows a `VIEW ONLY` badge; **Konami IDs are hidden for viewers** in the podium, standings table, duelist profile and roster (admin still sees them). Admin mode shows an `ADMIN` badge, a `LIVE`/`OFFLINE` cloud badge, and a lock button that signs out and returns to view-only.
+- Note: IDs are hidden in the UI only; the shared JSON row still contains them for anyone who reads the Supabase API directly.
 - **Cloud sync (Supabase):** the whole store state lives in one row of `public.store_state` (`id = 1`, `state jsonb`). Guests read it; only the signed-in admin can insert/update. Realtime streams each save to every connected phone within seconds; admin saves are debounced ~800 ms and the last synced JSON is tracked to ignore echoes.
 - Offline: the app still loads the last state from `localStorage` (`yugioh_ots_store_app_v1`) and shows `OFFLINE`; admin sign-in requires internet.
 - Supabase setup (one time):
@@ -75,7 +76,7 @@ The same React build also ships as a native Android app via Capacitor. The devic
 
 - **Build web + copy into Android:** `npm.cmd run android:sync`
 - **Open in Android Studio:** `npm.cmd run android:open`
-- **Build debug APK:** `npm.cmd run android:apk` → output at `android/app/build/outputs/apk/debug/app-debug.apk` (a copy is kept at `Cornish-OTS-1.2-debug.apk` in the project root)
+- **Build debug APK:** `npm.cmd run android:apk` → output at `android/app/build/outputs/apk/debug/app-debug.apk` (a copy is kept at `Cornish-OTS-1.3-debug.apk` in the project root)
 - **Install on a USB-connected device:** `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`
 
 Build requirements: **JDK 21** (the Capacitor Android plugin module pins a Java 21 toolchain, so JDK 17 or 25 will fail), Android SDK platform 37 / build-tools 36, and `ANDROID_HOME` pointing at the SDK. A JDK 21 (Temurin 21.0.13.1) is installed at `%USERPROFILE%\.jdks\jdk-21.0.13.1+2`; set `JAVA_HOME` to it before building:
