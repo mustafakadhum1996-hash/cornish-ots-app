@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.tsbuildinfo
+backups/
+.DS_Store
+*.apk
+
+# Android build output and local machine config
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+android/local.properties
+.idea/
+*.keystore
+*.jks
