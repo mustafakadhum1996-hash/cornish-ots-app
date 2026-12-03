@@ -386,7 +386,7 @@ export function App() {
           >
             {state.seasons.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.name} ({s.rounds.length} Rounds)
+                {s.name}
               </option>
             ))}
           </select>
@@ -482,12 +482,12 @@ export function App() {
               month: 'short',
               day: 'numeric',
             })
-          : 'No rounds yet';
+          : 'No events yet';
         return (
-          <div className="round-progress-strip" aria-label="Season round progress">
+          <div className="round-progress-strip" aria-label="Season event progress">
             <div className="round-progress-text">
               <span className="round-progress-count tabular-nums">
-                Round {currentCount} of {totalRounds}
+                Event {currentCount} of {totalRounds}
               </span>
               <span className="round-progress-updated">Updated {updatedLabel}</span>
             </div>
@@ -528,7 +528,7 @@ export function App() {
               onClick={() => setActiveTab('rounds')}
             >
               <CalendarDays size={15} />
-              Rounds ({activeSeason.rounds.length})
+              Events ({activeSeason.rounds.length})
             </button>
             <button
               type="button"
@@ -560,7 +560,8 @@ export function App() {
         </nav>
       )}
 
-      {/* KPI Cards */}
+      {/* KPI Cards (Leaderboard tab only) */}
+      {activeTab === 'leaderboard' && (
       <section className="kpi-grid" aria-label="Season Summary">
         <div className="kpi-card">
           <div className="kpi-label">
@@ -573,13 +574,13 @@ export function App() {
           <div className="kpi-sub">
             {kpiStats.leader
               ? `${kpiStats.leader.totalPoints} pts • ${kpiStats.leader.activeDeck}`
-              : 'Record round 1 to begin'}
+              : 'Record Event 1 to begin'}
           </div>
         </div>
 
         <div className="kpi-card">
           <div className="kpi-label">
-            Rounds Completed
+            Events Completed
             <CalendarDays size={14} style={{ color: 'var(--cyan-400)' }} />
           </div>
           <div className="kpi-value tabular-nums">{kpiStats.roundsCount}</div>
@@ -616,6 +617,7 @@ export function App() {
           </div>
         </div>
       </section>
+      )}
 
       {activeTab === 'leaderboard' && (
         <>
@@ -760,7 +762,7 @@ export function App() {
             onClick={() => setActiveTab('rounds')}
           >
             <CalendarDays size={24} />
-            <span>Rounds</span>
+            <span>Events</span>
           </button>
           <button
             type="button"

@@ -3,6 +3,7 @@ import {
   ListOrdered,
   Minus,
   Search,
+  SlidersHorizontal,
   Star,
   TrendingDown,
   TrendingUp,
@@ -39,6 +40,7 @@ export function LeaderboardTable({
   const [deckFilter, setDeckFilter] = useState('ALL');
   const [onlyFollowing, setOnlyFollowing] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
   const [viewMode, setViewMode] = useState<'summary' | 'matrix'>('summary');
 
   const sortedRounds = useMemo(
@@ -87,12 +89,25 @@ export function LeaderboardTable({
               }}
             >
               ({filteredRows.length} Duelists • {sortedRounds.length}{' '}
-              {sortedRounds.length === 1 ? 'Round' : 'Rounds'})
+              {sortedRounds.length === 1 ? 'Event' : 'Events'})
             </span>
           </h2>
+          <div className="tiebreak-note">
+            Tiebreak: Points → Match Win % → OMW % → 1st Finishes → Total Wins → Name
+          </div>
         </div>
 
-        <div className="toolbar-group">
+        <button
+          type="button"
+          className={`btn mobile-filters-toggle ${showFilters ? 'active' : ''}`}
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters((v) => !v)}
+        >
+          <SlidersHorizontal size={15} />
+          Filters
+        </button>
+
+        <div className={`toolbar-group ${showFilters ? '' : 'collapsed-mobile'}`}>
           {!tvMode && (
             <>
               <div style={{ position: 'relative' }}>
@@ -152,12 +167,12 @@ export function LeaderboardTable({
                 )
               }
             >
-              <option value="LATEST">Through Latest Round</option>
+              <option value="LATEST">Through Latest Event</option>
               {[...rounds]
                 .sort((a, b) => a.number - b.number)
                 .map((r) => (
                   <option key={r.id} value={r.number}>
-                    Through Round {r.number} ({r.date})
+                    Through Event {r.number} ({r.date})
                   </option>
                 ))}
             </select>
@@ -178,7 +193,7 @@ export function LeaderboardTable({
               onClick={() => setViewMode('matrix')}
             >
               <Grid3X3 size={14} />
-              Round Matrix
+              Event Matrix
             </button>
           </div>
         </div>
@@ -202,7 +217,7 @@ export function LeaderboardTable({
                     ? `▲ ${row.rankDelta}`
                     : row.rankDelta < 0
                       ? `▼ ${Math.abs(row.rankDelta)}`
-                      : '— same';
+                      : null;
               const moveClass =
                 row.rankDelta === null
                   ? 'move-new'
@@ -262,7 +277,9 @@ export function LeaderboardTable({
 
                     <div className="mobile-player-right">
                       <div className="mobile-player-pts tabular-nums">{row.totalPoints}</div>
-                      <div className={`mobile-move-label ${moveClass}`}>{moveLabel}</div>
+                      {moveLabel && (
+                        <div className={`mobile-move-label ${moveClass}`}>{moveLabel}</div>
+                      )}
                     </div>
                   </div>
 
@@ -427,7 +444,7 @@ export function LeaderboardTable({
                             className="font-mono"
                             style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}
                           >
-                            KCGN {row.duelist.kcgnId}
+                            Konami ID {row.duelist.kcgnId}
                           </div>
                         )}
                       </div>

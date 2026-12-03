@@ -22,9 +22,9 @@ export function PodiumShowcase({
   };
 
   const getTitle = (rank: number) => {
-    if (rank === 1) return '1ST • KING OF GAMES';
-    if (rank === 2) return '2ND • RUNNER-UP';
-    return '3RD • TOP CONTENDER';
+    if (rank === 1) return '1st';
+    if (rank === 2) return '2nd';
+    return '3rd';
   };
 
   return (

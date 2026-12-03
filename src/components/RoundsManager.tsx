@@ -135,12 +135,12 @@ export function RoundsManager({
       >
         <div>
           <h2 style={{ margin: 0, fontSize: '1.08rem' }}>
-            Season Rounds & Event Logs
+            Season Events & Event Logs
           </h2>
           <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginTop: 2 }}>
             {readOnly
-              ? 'Viewing the event log. Admin PIN is required to record or edit rounds.'
-              : 'Record weekly Swiss rounds, deck choices, OTS prizing, and optional head-to-head pairings.'}
+              ? 'Viewing the event log. Admin sign-in is required to record or edit events.'
+              : 'Record weekly Swiss events, deck choices, OTS prizing, and optional head-to-head pairings.'}
           </div>
         </div>
         {!readOnly && (
@@ -150,17 +150,17 @@ export function RoundsManager({
             onClick={openNewRoundModal}
           >
             <Plus size={16} />
-            Record New Round
+            Record New Event
           </button>
         )}
       </div>
 
       {sortedRounds.length === 0 ? (
         <div className="panel empty-state">
-          <p style={{ margin: '0 0 12px' }}>No rounds recorded in this season yet.</p>
+          <p style={{ margin: '0 0 12px' }}>No events recorded in this season yet.</p>
           {!readOnly && (
             <button type="button" className="btn btn-gold" onClick={openNewRoundModal}>
-              <Plus size={15} /> Create Round 1
+              <Plus size={15} /> Create Event 1
             </button>
           )}
         </div>
@@ -762,8 +762,8 @@ function RoundWorkflowModal({
             <div>
               <h2 style={{ margin: 0, fontSize: '1.14rem' }}>
                 {isNew
-                  ? `Step 1: Setup Round ${draft.number} & Players`
-                  : `Round ${draft.number} — Setup & Players`}
+                  ? `Step 1: Setup Event ${draft.number} & Players`
+                  : `Event ${draft.number} — Setup & Players`}
               </h2>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: 3 }}>
                 Select or add participating players, then open the large Score Entry window to record results.
@@ -777,7 +777,7 @@ function RoundWorkflowModal({
           <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <div className="field-grid">
               <label className="field-label">
-                Round Title
+                Event Title
                 <input
                   type="text"
                   className="text-input"
@@ -789,7 +789,7 @@ function RoundWorkflowModal({
 
               <div style={{ display: 'grid', gridTemplateColumns: '86px 1fr 1fr', gap: 10 }}>
                 <label className="field-label">
-                  Round #
+                  Event #
                   <input
                     type="number"
                     min={1}
@@ -966,7 +966,7 @@ function RoundWorkflowModal({
                   disabled={!draft.name.trim() || draft.entries.length === 0}
                   onClick={handleSave}
                 >
-                  Save Round
+                  Save Event
                 </button>
               )}
               <button
@@ -1004,7 +1004,7 @@ function RoundWorkflowModal({
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span className="ots-pill">ROUND {draft.number} SCOREBOARD</span>
+              <span className="ots-pill">EVENT {draft.number} SCOREBOARD</span>
               <h2 style={{ margin: 0, fontSize: '1.2rem' }}>{draft.name}</h2>
               <span className="format-badge">{draft.format}</span>
             </div>
@@ -1543,7 +1543,7 @@ function RoundWorkflowModal({
               onClick={handleSave}
             >
               <Check size={16} />
-              {isNew ? 'Save & Publish Round' : 'Save Round Scores'}
+              {isNew ? 'Save & Publish Event' : 'Save Event Scores'}
             </button>
           </div>
         </div>

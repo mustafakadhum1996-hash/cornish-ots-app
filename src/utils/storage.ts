@@ -95,7 +95,7 @@ export function exportLeaderboardCsv(
   const headers = [
     'Rank',
     'Duelist',
-    'KCGN ID',
+    'Konami ID',
     'Active Deck',
     'Total Points',
     'Wins',
@@ -103,7 +103,7 @@ export function exportLeaderboardCsv(
     'Draws',
     'Match Win %',
     'OMW %',
-    'Rounds Played',
+    'Events Played',
     'OTS Packs',
     ...sortedRounds.map((r) => `R${r.number} Pts`),
   ];

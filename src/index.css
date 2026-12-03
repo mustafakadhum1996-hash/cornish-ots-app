@@ -1851,9 +1851,9 @@ button,
   .podium-name {
     font-size: 13px;
     margin: 4px 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
   }
 
   .podium-stats {
@@ -2073,5 +2073,34 @@ button,
 
   .stepper-btn {
     min-width: 44px;
+  }
+}
+
+
+/* Phase 1: Tiebreak note & mobile filters collapse */
+.tiebreak-note {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+
+.mobile-filters-toggle {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .mobile-filters-toggle {
+    display: inline-flex;
+    min-height: 44px;
+  }
+
+  .mobile-filters-toggle.active {
+    border-color: var(--cyan-border);
+    color: var(--cyan-400);
+    background: var(--cyan-bg);
+  }
+
+  .toolbar-group.collapsed-mobile {
+    display: none;
   }
 }
