@@ -465,6 +465,27 @@ export function App() {
               seasons: [...prev.seasons, newSeason],
             }))
           }
+          onUpdateCompletedSeason={(updated) =>
+            setState((prev) => ({
+              ...prev,
+              seasons: prev.seasons.map((s) =>
+                s.id === updated.id ? updated : s,
+              ),
+            }))
+          }
+          onDeleteCompletedSeason={(seasonId) =>
+            setState((prev) => {
+              const remaining = prev.seasons.filter((s) => s.id !== seasonId);
+              return {
+                ...prev,
+                seasons: remaining.length > 0 ? remaining : prev.seasons,
+                activeSeasonId:
+                  prev.activeSeasonId === seasonId && remaining.length > 0
+                    ? remaining[0].id
+                    : prev.activeSeasonId,
+              };
+            })
+          }
         />
       </>
     );

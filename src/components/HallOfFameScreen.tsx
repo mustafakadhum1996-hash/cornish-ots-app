@@ -1,4 +1,4 @@
-import { ArrowLeft, Camera, ChevronRight, Home, Plus, Trophy, X } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronRight, Edit3, Home, Plus, Trash2, Trophy, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { computeSeasonLeaderboard } from '../engine/leaderboard';
 import type { Duelist, ManualTopEntry, Season } from '../types';
@@ -11,6 +11,8 @@ interface HallOfFameScreenProps {
   onHome: () => void;
   onUpdateSeasonPhoto: (seasonId: string, photoUrl: string) => void;
   onAddCompletedSeason: (season: Season) => void;
+  onUpdateCompletedSeason: (season: Season) => void;
+  onDeleteCompletedSeason: (seasonId: string) => void;
 }
 
 async function resizeToJpeg(file: File, maxWidth = 600): Promise<Blob> {
@@ -55,11 +57,14 @@ export function HallOfFameScreen({
   onHome,
   onUpdateSeasonPhoto,
   onAddCompletedSeason,
+  onUpdateCompletedSeason,
+  onDeleteCompletedSeason,
 }: HallOfFameScreenProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [showAddModal, setShowAddModal] = useState(false);
+  const [editingSeason, setEditingSeason] = useState<Season | null>(null);
   const [seasonName, setSeasonName] = useState('');
   const [firstName, setFirstName] = useState('');
   const [firstDeck, setFirstDeck] = useState('');
@@ -97,6 +102,33 @@ export function HallOfFameScreen({
     }
   };
 
+  const openAddModal = () => {
+    setEditingSeason(null);
+    setSeasonName('');
+    setFirstName('');
+    setFirstDeck('');
+    setFirstPts('0');
+    setSecondName('');
+    setSecondPts('0');
+    setThirdName('');
+    setThirdPts('0');
+    setShowAddModal(true);
+  };
+
+  const openEditModal = (season: Season) => {
+    const top3 = getSeasonTop3(season, duelists);
+    setEditingSeason(season);
+    setSeasonName(season.name);
+    setFirstName(top3[0]?.name ?? '');
+    setFirstDeck(top3[0]?.deck ?? '');
+    setFirstPts(String(top3[0]?.points ?? 0));
+    setSecondName(top3[1]?.name ?? '');
+    setSecondPts(String(top3[1]?.points ?? 0));
+    setThirdName(top3[2]?.name ?? '');
+    setThirdPts(String(top3[2]?.points ?? 0));
+    setShowAddModal(true);
+  };
+
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!seasonName.trim() || !firstName.trim()) return;
@@ -114,35 +146,150 @@ export function HallOfFameScreen({
     if (thirdName.trim()) {
       manualTop3.push({ rank: 3, name: thirdName.trim(), points: Number(thirdPts) || 0 });
     }
-    const today = new Date().toISOString().slice(0, 10);
-    onAddCompletedSeason({
-      id: `hof-${Date.now()}`,
-      name: seasonName.trim(),
-      storeName: 'Cornish Store OTS',
-      subtitle: 'Hall of Fame',
-      startDate: today,
-      endDate: today,
-      status: 'completed',
-      scoring: {
-        pointsPerWin: 3,
-        pointsPerDraw: 1,
-        pointsPerLoss: 0,
-        participationPoints: 1,
-        dropWorstRounds: 0,
-      },
-      rounds: [],
-      manualTop3,
-    });
-    setSeasonName('');
-    setFirstName('');
-    setFirstDeck('');
-    setFirstPts('0');
-    setSecondName('');
-    setSecondPts('0');
-    setThirdName('');
-    setThirdPts('0');
+    if (editingSeason) {
+      onUpdateCompletedSeason({
+        ...editingSeason,
+        name: seasonName.trim(),
+        manualTop3,
+      });
+    } else {
+      const today = new Date().toISOString().slice(0, 10);
+      onAddCompletedSeason({
+        id: `hof-${Date.now()}`,
+        name: seasonName.trim(),
+        storeName: 'Cornish Store OTS',
+        subtitle: 'Hall of Fame',
+        startDate: today,
+        endDate: today,
+        status: 'completed',
+        scoring: {
+          pointsPerWin: 3,
+          pointsPerDraw: 1,
+          pointsPerLoss: 0,
+          participationPoints: 1,
+          dropWorstRounds: 0,
+        },
+        rounds: [],
+        manualTop3,
+      });
+    }
+    setEditingSeason(null);
     setShowAddModal(false);
   };
+
+  const modalElement = showAddModal ? (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setShowAddModal(false)}>
+      <form
+        className="modal-card"
+        style={{ maxWidth: 460 }}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={handleAddSubmit}
+      >
+        <div className="modal-header">
+          <h2 style={{ margin: 0, fontSize: '1.08rem' }}>
+            {editingSeason ? 'Edit Season' : 'Add Previous Season'}
+          </h2>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowAddModal(false)}>
+            <X size={18} />
+          </button>
+        </div>
+        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <label className="field-label">
+            Season Name
+            <input
+              type="text"
+              className="text-input"
+              required
+              placeholder="e.g., Summer 2026 OTS League"
+              value={seasonName}
+              onChange={(e) => setSeasonName(e.target.value)}
+            />
+          </label>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px', gap: 8 }}>
+            <label className="field-label">
+              1st Name
+              <input
+                type="text"
+                className="text-input"
+                required
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
+            </label>
+            <label className="field-label">
+              Deck
+              <input
+                type="text"
+                className="text-input"
+                value={firstDeck}
+                onChange={(e) => setFirstDeck(e.target.value)}
+              />
+            </label>
+            <label className="field-label">
+              Pts
+              <input
+                type="number"
+                className="number-input"
+                value={firstPts}
+                onChange={(e) => setFirstPts(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
+            <label className="field-label">
+              2nd Place Name
+              <input
+                type="text"
+                className="text-input"
+                value={secondName}
+                onChange={(e) => setSecondName(e.target.value)}
+              />
+            </label>
+            <label className="field-label">
+              Pts
+              <input
+                type="number"
+                className="number-input"
+                value={secondPts}
+                onChange={(e) => setSecondPts(e.target.value)}
+              />
+            </label>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
+            <label className="field-label">
+              3rd Place Name
+              <input
+                type="text"
+                className="text-input"
+                value={thirdName}
+                onChange={(e) => setThirdName(e.target.value)}
+              />
+            </label>
+            <label className="field-label">
+              Pts
+              <input
+                type="number"
+                className="number-input"
+                value={thirdPts}
+                onChange={(e) => setThirdPts(e.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+        <div className="modal-footer">
+          <button type="button" className="btn" onClick={() => setShowAddModal(false)}>
+            Cancel
+          </button>
+          <button type="submit" className="btn btn-gold">
+            Save Season
+          </button>
+        </div>
+      </form>
+    </div>
+  ) : null;
 
   if (selectedSeason) {
     const top3 = getSeasonTop3(selectedSeason, duelists);
@@ -215,6 +362,28 @@ export function HallOfFameScreen({
                 <Camera size={15} />
                 {uploading ? 'Uploading…' : 'Change photo'}
               </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => openEditModal(selectedSeason)}
+              >
+                <Edit3 size={15} />
+                Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                style={{ color: 'var(--rose-400)' }}
+                onClick={() => {
+                  if (window.confirm(`Delete "${selectedSeason.name}" from Hall of Fame?`)) {
+                    onDeleteCompletedSeason(selectedSeason.id);
+                    setSelectedId(null);
+                  }
+                }}
+              >
+                <Trash2 size={15} />
+                Delete
+              </button>
               {uploadError && (
                 <span style={{ color: 'var(--rose-400)', fontSize: '0.85rem' }}>
                   {uploadError}
@@ -277,6 +446,7 @@ export function HallOfFameScreen({
             ))}
           </div>
         </div>
+        {modalElement}
       </div>
     );
   }
@@ -296,7 +466,7 @@ export function HallOfFameScreen({
           <button
             type="button"
             className="btn btn-gold"
-            onClick={() => setShowAddModal(true)}
+            onClick={openAddModal}
           >
             <Plus size={15} />
             Add Season
@@ -370,117 +540,7 @@ export function HallOfFameScreen({
         )}
       </div>
 
-      {showAddModal && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setShowAddModal(false)}>
-          <form
-            className="modal-card"
-            style={{ maxWidth: 460 }}
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleAddSubmit}
-          >
-            <div className="modal-header">
-              <h2 style={{ margin: 0, fontSize: '1.08rem' }}>Add Previous Season</h2>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowAddModal(false)}>
-                <X size={18} />
-              </button>
-            </div>
-            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              <label className="field-label">
-                Season Name
-                <input
-                  type="text"
-                  className="text-input"
-                  required
-                  placeholder="e.g., Summer 2026 OTS League"
-                  value={seasonName}
-                  onChange={(e) => setSeasonName(e.target.value)}
-                />
-              </label>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px', gap: 8 }}>
-                <label className="field-label">
-                  1st Name
-                  <input
-                    type="text"
-                    className="text-input"
-                    required
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                  />
-                </label>
-                <label className="field-label">
-                  Deck
-                  <input
-                    type="text"
-                    className="text-input"
-                    value={firstDeck}
-                    onChange={(e) => setFirstDeck(e.target.value)}
-                  />
-                </label>
-                <label className="field-label">
-                  Pts
-                  <input
-                    type="number"
-                    className="number-input"
-                    value={firstPts}
-                    onChange={(e) => setFirstPts(e.target.value)}
-                  />
-                </label>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
-                <label className="field-label">
-                  2nd Place Name
-                  <input
-                    type="text"
-                    className="text-input"
-                    value={secondName}
-                    onChange={(e) => setSecondName(e.target.value)}
-                  />
-                </label>
-                <label className="field-label">
-                  Pts
-                  <input
-                    type="number"
-                    className="number-input"
-                    value={secondPts}
-                    onChange={(e) => setSecondPts(e.target.value)}
-                  />
-                </label>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
-                <label className="field-label">
-                  3rd Place Name
-                  <input
-                    type="text"
-                    className="text-input"
-                    value={thirdName}
-                    onChange={(e) => setThirdName(e.target.value)}
-                  />
-                </label>
-                <label className="field-label">
-                  Pts
-                  <input
-                    type="number"
-                    className="number-input"
-                    value={thirdPts}
-                    onChange={(e) => setThirdPts(e.target.value)}
-                  />
-                </label>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button type="button" className="btn" onClick={() => setShowAddModal(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="btn btn-gold">
-                Save Season
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
+      {modalElement}
     </div>
   );
 }
