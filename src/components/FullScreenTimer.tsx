@@ -19,6 +19,7 @@ interface FullScreenTimerProps {
   judgeLog?: JudgeLogEntry[];
   onHome: () => void;
   onUpdateTimer: (next: EventTimer) => void;
+  onJudgeCallCreated?: () => void;
   onJudgeCallEnd?: (call: JudgeCall, seconds: number, swissRound: number) => void;
   onClearJudgeEvent?: () => void;
 }
@@ -46,6 +47,7 @@ export function FullScreenTimer({
   judgeLog = [],
   onHome,
   onUpdateTimer,
+  onJudgeCallCreated,
   onJudgeCallEnd,
   onClearJudgeEvent,
 }: FullScreenTimerProps) {
@@ -171,8 +173,13 @@ export function FullScreenTimer({
     setCallError(null);
     try {
       await createJudgeCall(targetPlayer.id, targetPlayer.name, eventTitle);
-    } catch {
-      setCallError('Could not send judge call.');
+      onJudgeCallCreated?.();
+    } catch (err) {
+      const msg =
+        err && typeof err === 'object' && 'message' in err
+          ? String((err as { message: unknown }).message)
+          : 'Could not send judge call.';
+      setCallError(msg);
     }
   };
 

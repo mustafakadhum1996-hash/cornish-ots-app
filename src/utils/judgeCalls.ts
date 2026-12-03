@@ -71,21 +71,16 @@ export async function createJudgeCall(
   playerId: string,
   playerName: string,
   eventLabel: string,
-): Promise<JudgeCall | null> {
+): Promise<void> {
   const sb = getSupabaseClient();
-  if (!sb) return null;
-  const { data, error } = await sb
-    .from('judge_calls')
-    .insert({
-      player_id: playerId,
-      player_name: playerName,
-      status: 'waiting',
-      event_label: eventLabel,
-    })
-    .select('*')
-    .single();
+  if (!sb) throw new Error('Cloud sync is not configured.');
+  const { error } = await sb.from('judge_calls').insert({
+    player_id: playerId,
+    player_name: playerName,
+    status: 'waiting',
+    event_label: eventLabel,
+  });
   if (error) throw error;
-  return data as JudgeCall;
 }
 
 export async function acceptJudgeCall(id: string): Promise<void> {
@@ -126,7 +121,9 @@ export function subscribeJudgeCalls(onChange: (calls: JudgeCall[]) => void): () 
       refresh,
     )
     .subscribe();
+  const poll = window.setInterval(refresh, 5000);
   return () => {
+    window.clearInterval(poll);
     void sb.removeChannel(channel);
   };
 }

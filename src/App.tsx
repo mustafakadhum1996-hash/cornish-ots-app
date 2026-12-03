@@ -55,6 +55,7 @@ import {
   appendJudgeLog,
   clearAllJudgeCalls,
   clearJudgeLog,
+  fetchJudgeCalls,
   finishJudgeCall,
   loadJudgeLog,
   playJudgeAlert,
@@ -483,6 +484,9 @@ export function App() {
               timer: nextTimer,
             }))
           }
+          onJudgeCallCreated={() => {
+            void fetchJudgeCalls().then(setJudgeCalls);
+          }}
           onJudgeCallEnd={handleEndJudgeCall}
           onClearJudgeEvent={handleClearJudgeEvent}
         />
