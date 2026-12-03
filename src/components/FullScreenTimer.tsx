@@ -1,13 +1,26 @@
-import { Home, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react';
+import { BellRing, Home, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import type { EventTimer } from '../types';
+import type { Duelist, EventTimer } from '../types';
+import {
+  createJudgeCall,
+  finishJudgeCall,
+  type JudgeCall,
+  type JudgeLogEntry,
+} from '../utils/judgeCalls';
+import { getCurrentPlayer } from '../utils/playerIdentity';
+import { PlayerIdentifyModal } from './PlayerIdentifyModal';
 
 interface FullScreenTimerProps {
   timer?: EventTimer;
   eventTitle: string;
   canEdit: boolean;
+  duelists?: Duelist[];
+  judgeCalls?: JudgeCall[];
+  judgeLog?: JudgeLogEntry[];
   onHome: () => void;
   onUpdateTimer: (next: EventTimer) => void;
+  onJudgeCallEnd?: (call: JudgeCall, seconds: number, swissRound: number) => void;
+  onClearJudgeEvent?: () => void;
 }
 
 const DEFAULT_TIMER: EventTimer = {
@@ -28,11 +41,22 @@ export function FullScreenTimer({
   timer: propTimer,
   eventTitle,
   canEdit,
+  duelists = [],
+  judgeCalls = [],
+  judgeLog = [],
   onHome,
   onUpdateTimer,
+  onJudgeCallEnd,
+  onClearJudgeEvent,
 }: FullScreenTimerProps) {
   const timer = propTimer ?? DEFAULT_TIMER;
   const [now, setNow] = useState(() => Date.now());
+  const [player, setPlayer] = useState<Duelist | null>(() => getCurrentPlayer(duelists));
+  const [showIdentify, setShowIdentify] = useState(false);
+  const [cancelledCallIds, setCancelledCallIds] = useState<string[]>([]);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [callError, setCallError] = useState<string | null>(null);
+  const hadOpenCallRef = useRef(false);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const alertedRef = useRef<Set<number>>(new Set());
 
@@ -112,6 +136,45 @@ export function FullScreenTimer({
   useEffect(() => {
     if (timer.status === 'idle') alertedRef.current.clear();
   }, [timer.status, timer.swissRound]);
+
+  const myOpenCall = !canEdit && player
+    ? judgeCalls.find(
+        (c) =>
+          c.player_id === player.id &&
+          c.status !== 'done' &&
+          !cancelledCallIds.includes(c.id),
+      ) ?? null
+    : null;
+
+  const acceptedCall = canEdit
+    ? judgeCalls.find((c) => c.status === 'accepted') ?? null
+    : null;
+
+  useEffect(() => {
+    if (myOpenCall) {
+      hadOpenCallRef.current = true;
+    } else if (hadOpenCallRef.current) {
+      hadOpenCallRef.current = false;
+      setCooldownUntil(Date.now() + 60000);
+    }
+  }, [myOpenCall]);
+
+  useEffect(() => {
+    if (!acceptedCall && cooldownUntil <= now) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [acceptedCall, cooldownUntil, now]);
+
+  const cooldownSec = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+
+  const submitJudgeCall = async (targetPlayer: Duelist) => {
+    setCallError(null);
+    try {
+      await createJudgeCall(targetPlayer.id, targetPlayer.name, eventTitle);
+    } catch {
+      setCallError('Could not send judge call.');
+    }
+  };
 
   useEffect(() => {
     if (timer.status !== 'running') return;
@@ -244,11 +307,7 @@ export function FullScreenTimer({
             color: colorVar,
           }}
         >
-          {isTimeUp ? `TIME - ${timer.extraTurns} extra turns` : formatClock(remainingMs)}
-        </div>
-
-        <div style={{ marginTop: 12, fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
-          Then {timer.extraTurns} extra turns
+          {isTimeUp ? 'TIME' : formatClock(remainingMs)}
         </div>
 
         <div
@@ -325,7 +384,182 @@ export function FullScreenTimer({
             </button>
           </>
         )}
+
+        {!canEdit && timer.status !== 'idle' && (
+          <div style={{ width: '100%', maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 8, alignItems: 'center' }}>
+            {myOpenCall ? (
+              <div
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  background: myOpenCall.status === 'accepted' ? 'var(--cyan-bg)' : 'rgba(251, 191, 36, 0.14)',
+                  border: `1px solid ${myOpenCall.status === 'accepted' ? 'var(--cyan-border)' : 'var(--border-strong)'}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                }}
+              >
+                <span style={{ fontWeight: 700 }}>
+                  {myOpenCall.status === 'accepted'
+                    ? 'Judge accepted your call'
+                    : 'Waiting for judge...'}
+                </span>
+                {myOpenCall.status === 'waiting' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCancelledCallIds((prev) => [...prev, myOpenCall.id]);
+                      void finishJudgeCall(myOpenCall.id).catch(() => {});
+                    }}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--text-secondary)',
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-gold"
+                disabled={cooldownSec > 0}
+                onClick={() => {
+                  const p = player ?? getCurrentPlayer(duelists);
+                  if (!p) {
+                    setShowIdentify(true);
+                    return;
+                  }
+                  void submitJudgeCall(p);
+                }}
+              >
+                <BellRing size={16} />
+                {cooldownSec > 0 ? `Judge call (${cooldownSec}s)` : 'Judge call'}
+              </button>
+            )}
+            {callError && (
+              <div style={{ fontSize: '0.84rem', color: 'var(--rose-400)' }}>{callError}</div>
+            )}
+          </div>
+        )}
       </footer>
+
+      {canEdit && (acceptedCall || judgeLog.length > 0) && (
+        <div
+          className="panel"
+          style={{
+            marginTop: 14,
+            padding: 12,
+            maxWidth: 520,
+            width: '100%',
+            marginLeft: 'auto',
+            marginRight: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 10,
+          }}
+        >
+          {acceptedCall && (() => {
+            const startedMs = acceptedCall.accepted_at ? new Date(acceptedCall.accepted_at).getTime() : now;
+            const elapsedSec = Math.max(0, Math.floor((now - startedMs) / 1000));
+            const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+            const ss = String(elapsedSec % 60).padStart(2, '0');
+            return (
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  background: 'var(--cyan-bg)',
+                  border: '1px solid var(--cyan-border)',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--cyan-400)', fontWeight: 700 }}>
+                    ACTIVE JUDGE CALL
+                  </div>
+                  <div style={{ fontWeight: 700 }}>
+                    {acceptedCall.player_name} · <span className="tabular-nums">{mm}:{ss}</span>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-gold"
+                  onClick={() => onJudgeCallEnd?.(acceptedCall, elapsedSec, timer.swissRound)}
+                >
+                  End
+                </button>
+              </div>
+            );
+          })()}
+
+          {judgeLog.length > 0 && (
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                  Judge calls this event
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  style={{ minHeight: 34, padding: '4px 10px', fontSize: '0.78rem', color: 'var(--rose-400)' }}
+                  onClick={() => {
+                    if (window.confirm('Clear judge call log and remove any open judge calls?')) {
+                      onClearJudgeEvent?.();
+                    }
+                  }}
+                >
+                  End event
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {judgeLog.map((entry, idx) => {
+                  const mm = String(Math.floor(entry.seconds / 60)).padStart(2, '0');
+                  const ss = String(entry.seconds % 60).padStart(2, '0');
+                  return (
+                    <div
+                      key={idx}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: '0.85rem',
+                        padding: '4px 8px',
+                        borderRadius: 6,
+                        background: 'var(--bg-elevated)',
+                      }}
+                    >
+                      <span>{entry.playerName}</span>
+                      <span className="tabular-nums" style={{ color: 'var(--text-secondary)' }}>
+                        {mm}:{ss}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {showIdentify && (
+        <PlayerIdentifyModal
+          duelists={duelists}
+          onClose={() => setShowIdentify(false)}
+          onIdentified={(d) => {
+            setPlayer(d);
+            void submitJudgeCall(d);
+          }}
+        />
+      )}
     </div>
   );
 }

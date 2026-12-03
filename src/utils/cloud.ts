@@ -9,6 +9,11 @@ export const isCloudConfigured = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
 let client: SupabaseClient | null = null;
 
+export function getSupabaseClient(): SupabaseClient | null {
+  if (!SUPABASE_URL || !SUPABASE_KEY) return null;
+  return getClient();
+}
+
 function getClient(): SupabaseClient {
   if (!SUPABASE_URL || !SUPABASE_KEY) {
     throw new Error('Cloud sync is not configured.');

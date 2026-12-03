@@ -13,12 +13,14 @@ interface StartScreenProps {
   onEnter: (role: AppRole, target?: Exclude<TopScreen, 'start'>) => void;
   isAdmin?: boolean;
   duelists?: Duelist[];
+  waitingJudgeCount?: number;
 }
 
 export function StartScreen({
   onEnter,
   isAdmin = false,
   duelists = [],
+  waitingJudgeCount = 0,
 }: StartScreenProps) {
   const [showLogin, setShowLogin] = useState(false);
   const [showIdentify, setShowIdentify] = useState(false);
@@ -106,7 +108,24 @@ export function StartScreen({
                 Round clock
               </span>
             </span>
-            <Clock size={18} style={{ color: 'var(--cyan-400)' }} />
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              {waitingJudgeCount > 0 && (
+                <span
+                  className="tabular-nums"
+                  style={{
+                    background: 'var(--rose-400)',
+                    color: '#080b11',
+                    borderRadius: 999,
+                    padding: '2px 7px',
+                    fontSize: '0.75rem',
+                    fontWeight: 800,
+                  }}
+                >
+                  {waitingJudgeCount}
+                </span>
+              )}
+              <Clock size={18} style={{ color: 'var(--cyan-400)' }} />
+            </span>
           </button>
 
           {player ? (
