@@ -1,5 +1,6 @@
-import { Check, Edit3, Plus, Trash2, UserPlus, Users, X } from 'lucide-react';
-import { useState } from 'react';
+import { Check, Edit3, Plus, Trash2, Trophy, UserPlus, Users, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { computeSeasonLeaderboard } from '../engine/leaderboard';
 import type { CardAttribute, Duelist, Season } from '../types';
 import { AttributeBadge } from './AttributeBadge';
 
@@ -43,6 +44,16 @@ export function RosterManager({
     favoriteDeck: string;
     attribute: CardAttribute;
   } | null>(null);
+
+  const championshipCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const s of seasons) {
+      if (s.status !== 'completed') continue;
+      const top = computeSeasonLeaderboard(s, duelists)[0];
+      if (top) counts.set(top.duelist.id, (counts.get(top.duelist.id) ?? 0) + 1);
+    }
+    return counts;
+  }, [seasons, duelists]);
 
   const isDuelistUsed = (id: string) =>
     seasons.some((s) =>
@@ -209,6 +220,16 @@ export function RosterManager({
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <AttributeBadge attribute={d.attribute} />
                           <span style={{ fontWeight: 600 }}>{d.name}</span>
+                          {(championshipCounts.get(d.id) ?? 0) > 0 && (
+                            <span
+                              className="ots-pill tabular-nums"
+                              title={`${championshipCounts.get(d.id)} season win(s)`}
+                              style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            >
+                              <Trophy size={11} />
+                              {championshipCounts.get(d.id)}
+                            </span>
+                          )}
                         </div>
                       )}
                     </td>
@@ -600,6 +621,111 @@ export function CreateSeasonModal({
           </button>
         </div>
       </form>
+    </div>
+  );
+}
+
+interface HallOfFameModalProps {
+  seasons: Season[];
+  duelists: Duelist[];
+  onClose: () => void;
+}
+
+export function HallOfFameModal({
+  seasons,
+  duelists,
+  onClose,
+}: HallOfFameModalProps) {
+  const completedSeasons = useMemo(
+    () =>
+      seasons
+        .filter((s) => s.status === 'completed')
+        .sort((a, b) => (b.endDate || b.startDate).localeCompare(a.endDate || a.startDate)),
+    [seasons],
+  );
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
+      <div
+        className="modal-card"
+        style={{ maxWidth: 620 }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="modal-header">
+          <h2 style={{ margin: 0, fontSize: '1.12rem', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Trophy size={18} style={{ color: 'var(--gold-400)' }} />
+            Hall of Fame
+          </h2>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {completedSeasons.length === 0 ? (
+            <div className="empty-state">
+              No completed seasons yet. Mark a season as completed to enshrine its top 3 duelists.
+            </div>
+          ) : (
+            completedSeasons.map((season) => {
+              const top3 = computeSeasonLeaderboard(season, duelists).slice(0, 3);
+              return (
+                <div
+                  key={season.id}
+                  className="panel"
+                  style={{ padding: 14, background: 'rgba(8, 11, 17, 0.5)' }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8, marginBottom: 10 }}>
+                    <h3 style={{ margin: 0, fontSize: '0.98rem' }}>{season.name}</h3>
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                      {season.startDate} → {season.endDate}
+                    </span>
+                  </div>
+                  {top3.length === 0 ? (
+                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                      No standings recorded.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                      {top3.map((row) => (
+                        <div
+                          key={row.duelist.id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 10,
+                            padding: '6px 10px',
+                            borderRadius: 8,
+                            background: 'var(--bg-elevated)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                            <span
+                              className="tabular-nums"
+                              style={{
+                                fontWeight: 800,
+                                color: row.rank === 1 ? 'var(--gold-400)' : 'var(--text-secondary)',
+                              }}
+                            >
+                              #{row.rank}
+                            </span>
+                            <span style={{ fontWeight: 700 }}>{row.duelist.name}</span>
+                            <span className="deck-tag">{row.activeDeck}</span>
+                          </div>
+                          <span className="tabular-nums" style={{ fontWeight: 700 }}>
+                            {row.totalPoints} pts
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
     </div>
   );
 }

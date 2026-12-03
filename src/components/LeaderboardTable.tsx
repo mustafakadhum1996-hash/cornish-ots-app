@@ -23,6 +23,7 @@ interface LeaderboardTableProps {
   showKcgnId?: boolean;
   followedIds?: string[];
   onToggleFollow?: (duelistId: string) => void;
+  onOpenHallOfFame?: () => void;
 }
 
 export function LeaderboardTable({
@@ -35,6 +36,7 @@ export function LeaderboardTable({
   showKcgnId = true,
   followedIds = [],
   onToggleFollow,
+  onOpenHallOfFame,
 }: LeaderboardTableProps) {
   const [search, setSearch] = useState('');
   const [deckFilter, setDeckFilter] = useState('ALL');
@@ -96,6 +98,17 @@ export function LeaderboardTable({
             Tiebreak: Points → Match Win % → OMW % → 1st Finishes → Total Wins → Name
           </div>
         </div>
+
+        {!tvMode && onOpenHallOfFame && (
+          <button
+            type="button"
+            className="btn"
+            onClick={onOpenHallOfFame}
+          >
+            <Trophy size={14} style={{ color: 'var(--gold-400)' }} />
+            Hall of Fame
+          </button>
+        )}
 
         <button
           type="button"
