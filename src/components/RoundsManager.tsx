@@ -26,7 +26,6 @@ import type {
   TournamentFormat,
 } from '../types';
 import { AttributeBadge } from './AttributeBadge';
-import { EventTimerCard } from './EventTimerCard';
 
 interface RoundsManagerProps {
   season: Season;
@@ -124,11 +123,6 @@ export function RoundsManager({
 
   return (
     <div>
-      <EventTimerCard
-        round={selectedRound ?? sortedRounds[0]}
-        canEdit={!readOnly}
-        onSaveTimer={onSaveRound}
-      />
       <div
         style={{
           display: 'flex',

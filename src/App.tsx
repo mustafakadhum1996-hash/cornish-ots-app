@@ -21,7 +21,6 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DuelistProfileModal } from './components/DuelistProfileModal';
-import { EventTimerCard } from './components/EventTimerCard';
 import { FullScreenTimer } from './components/FullScreenTimer';
 import { HallOfFameScreen } from './components/HallOfFameScreen';
 import { JudgeCallBanner } from './components/JudgeCallBanner';
@@ -460,6 +459,12 @@ export function App() {
               ),
             }))
           }
+          onAddCompletedSeason={(newSeason) =>
+            setState((prev) => ({
+              ...prev,
+              seasons: [...prev.seasons, newSeason],
+            }))
+          }
         />
       </>
     );
@@ -789,14 +794,6 @@ export function App() {
 
       {activeTab === 'leaderboard' && (
         <>
-          {tvMode && (
-            <EventTimerCard
-              round={activeSeason.rounds[activeSeason.rounds.length - 1]}
-              canEdit={false}
-              tvMode
-              onSaveTimer={handleSaveRound}
-            />
-          )}
           {!tvMode && (() => {
             const myRow = leaderboard.find((r) => followedIds.includes(r.duelist.id));
             if (!myRow) return null;

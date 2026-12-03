@@ -4,6 +4,12 @@ import type { LeaderboardRow, Season, StoreAppState } from '../types';
 const STORAGE_KEY = 'yugioh_ots_store_app_v1';
 const DATA_FILE_MARKER = 'cornish-ots-data';
 
+const DEMO_SEASON_IDS = new Set(['season-winter-2026', 'season-autumn-2026']);
+const DEMO_SEASON_NAMES = new Set([
+  'Winter 2026 OTS Championship League',
+  'Autumn 2026 — Duelist Nexus League',
+]);
+
 export function normalizeStoreState(value: unknown): StoreAppState | null {
   if (!value || typeof value !== 'object') return null;
   const parsed = value as StoreAppState;
@@ -14,9 +20,16 @@ export function normalizeStoreState(value: unknown): StoreAppState | null {
   ) {
     return null;
   }
-  const activeSeasonId = parsed.seasons.some((s) => s.id === parsed.activeSeasonId)
+  const filteredSeasons = parsed.seasons.filter(
+    (s) => !DEMO_SEASON_IDS.has(s.id) && !DEMO_SEASON_NAMES.has(s.name),
+  );
+  const seasonsBase =
+    filteredSeasons.length > 0
+      ? filteredSeasons
+      : createInitialStoreState().seasons;
+  const activeSeasonId = seasonsBase.some((s) => s.id === parsed.activeSeasonId)
     ? parsed.activeSeasonId
-    : parsed.seasons[0].id;
+    : seasonsBase[0].id;
   return {
     ...parsed,
     activeSeasonId,
@@ -24,7 +37,7 @@ export function normalizeStoreState(value: unknown): StoreAppState | null {
       !parsed.storeName || parsed.storeName === 'Millennium Vault OTS'
         ? 'Cornish Store OTS'
         : parsed.storeName,
-    seasons: parsed.seasons.map((s) => ({
+    seasons: seasonsBase.map((s) => ({
       ...s,
       storeName:
         !s.storeName || s.storeName === 'Millennium Vault OTS'

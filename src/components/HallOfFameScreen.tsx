@@ -1,7 +1,7 @@
-import { ArrowLeft, Camera, ChevronRight, Home, Trophy } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronRight, Home, Plus, Trophy, X } from 'lucide-react';
 import { useMemo, useRef, useState } from 'react';
 import { computeSeasonLeaderboard } from '../engine/leaderboard';
-import type { Duelist, Season } from '../types';
+import type { Duelist, ManualTopEntry, Season } from '../types';
 import { uploadChampionPhoto } from '../utils/cloud';
 
 interface HallOfFameScreenProps {
@@ -10,6 +10,7 @@ interface HallOfFameScreenProps {
   canEdit: boolean;
   onHome: () => void;
   onUpdateSeasonPhoto: (seasonId: string, photoUrl: string) => void;
+  onAddCompletedSeason: (season: Season) => void;
 }
 
 async function resizeToJpeg(file: File, maxWidth = 600): Promise<Blob> {
@@ -33,16 +34,40 @@ async function resizeToJpeg(file: File, maxWidth = 600): Promise<Blob> {
   });
 }
 
+function getSeasonTop3(season: Season, duelists: Duelist[]): ManualTopEntry[] {
+  if (season.manualTop3 && season.manualTop3.length > 0) {
+    return season.manualTop3;
+  }
+  return computeSeasonLeaderboard(season, duelists)
+    .slice(0, 3)
+    .map((row) => ({
+      rank: row.rank as 1 | 2 | 3,
+      name: row.duelist.name,
+      deck: row.activeDeck,
+      points: row.totalPoints,
+    }));
+}
+
 export function HallOfFameScreen({
   seasons,
   duelists,
   canEdit,
   onHome,
   onUpdateSeasonPhoto,
+  onAddCompletedSeason,
 }: HallOfFameScreenProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [seasonName, setSeasonName] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [firstDeck, setFirstDeck] = useState('');
+  const [firstPts, setFirstPts] = useState('0');
+  const [secondName, setSecondName] = useState('');
+  const [secondPts, setSecondPts] = useState('0');
+  const [thirdName, setThirdName] = useState('');
+  const [thirdPts, setThirdPts] = useState('0');
   const fileRef = useRef<HTMLInputElement>(null);
 
   const completed = useMemo(
@@ -72,8 +97,55 @@ export function HallOfFameScreen({
     }
   };
 
+  const handleAddSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!seasonName.trim() || !firstName.trim()) return;
+    const manualTop3: ManualTopEntry[] = [
+      {
+        rank: 1,
+        name: firstName.trim(),
+        deck: firstDeck.trim() || 'Unknown',
+        points: Number(firstPts) || 0,
+      },
+    ];
+    if (secondName.trim()) {
+      manualTop3.push({ rank: 2, name: secondName.trim(), points: Number(secondPts) || 0 });
+    }
+    if (thirdName.trim()) {
+      manualTop3.push({ rank: 3, name: thirdName.trim(), points: Number(thirdPts) || 0 });
+    }
+    const today = new Date().toISOString().slice(0, 10);
+    onAddCompletedSeason({
+      id: `hof-${Date.now()}`,
+      name: seasonName.trim(),
+      storeName: 'Cornish Store OTS',
+      subtitle: 'Hall of Fame',
+      startDate: today,
+      endDate: today,
+      status: 'completed',
+      scoring: {
+        pointsPerWin: 3,
+        pointsPerDraw: 1,
+        pointsPerLoss: 0,
+        participationPoints: 1,
+        dropWorstRounds: 0,
+      },
+      rounds: [],
+      manualTop3,
+    });
+    setSeasonName('');
+    setFirstName('');
+    setFirstDeck('');
+    setFirstPts('0');
+    setSecondName('');
+    setSecondPts('0');
+    setThirdName('');
+    setThirdPts('0');
+    setShowAddModal(false);
+  };
+
   if (selectedSeason) {
-    const top3 = computeSeasonLeaderboard(selectedSeason, duelists).slice(0, 3);
+    const top3 = getSeasonTop3(selectedSeason, duelists);
     const champ = top3[0];
     return (
       <div className="app-shell">
@@ -164,13 +236,15 @@ export function HallOfFameScreen({
               <div className="ots-pill" style={{ marginBottom: 6 }}>1ST • CHAMPION</div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
                 <div>
-                  <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{champ.duelist.name}</div>
-                  <span className="deck-tag" style={{ marginTop: 4, display: 'inline-block' }}>
-                    {champ.activeDeck}
-                  </span>
+                  <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>{champ.name}</div>
+                  {champ.deck && (
+                    <span className="deck-tag" style={{ marginTop: 4, display: 'inline-block' }}>
+                      {champ.deck}
+                    </span>
+                  )}
                 </div>
                 <div className="tabular-nums" style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--gold-400)' }}>
-                  {champ.totalPoints} pts
+                  {champ.points} pts
                 </div>
               </div>
             </div>
@@ -179,7 +253,7 @@ export function HallOfFameScreen({
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {top3.slice(1).map((row) => (
               <div
-                key={row.duelist.id}
+                key={row.rank}
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -194,10 +268,10 @@ export function HallOfFameScreen({
                   <span className="tabular-nums" style={{ fontWeight: 800, color: 'var(--text-secondary)' }}>
                     {row.rank === 2 ? '2nd' : '3rd'}
                   </span>
-                  <span style={{ fontWeight: 700 }}>{row.duelist.name}</span>
+                  <span style={{ fontWeight: 700 }}>{row.name}</span>
                 </div>
                 <span className="tabular-nums" style={{ fontWeight: 700 }}>
-                  {row.totalPoints} pts
+                  {row.points} pts
                 </span>
               </div>
             ))}
@@ -218,6 +292,16 @@ export function HallOfFameScreen({
           <Trophy size={18} style={{ color: 'var(--gold-400)' }} />
           Hall of fame
         </h1>
+        {canEdit && (
+          <button
+            type="button"
+            className="btn btn-gold"
+            onClick={() => setShowAddModal(true)}
+          >
+            <Plus size={15} />
+            Add Season
+          </button>
+        )}
       </header>
 
       <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -225,7 +309,7 @@ export function HallOfFameScreen({
           <div className="panel empty-state">No champions yet</div>
         ) : (
           completed.map((season) => {
-            const champ = computeSeasonLeaderboard(season, duelists)[0];
+            const champ = getSeasonTop3(season, duelists)[0];
             return (
               <button
                 key={season.id}
@@ -271,12 +355,12 @@ export function HallOfFameScreen({
                     {season.name}
                   </div>
                   <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {champ ? champ.duelist.name : 'No champion'}
+                    {champ ? champ.name : 'No champion'}
                   </div>
                 </div>
                 {champ && (
                   <div className="tabular-nums" style={{ fontWeight: 800, color: 'var(--gold-400)' }}>
-                    {champ.totalPoints} pts
+                    {champ.points} pts
                   </div>
                 )}
                 <ChevronRight size={18} style={{ color: 'var(--text-muted)', flexShrink: 0 }} />
@@ -285,6 +369,118 @@ export function HallOfFameScreen({
           })
         )}
       </div>
+
+      {showAddModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setShowAddModal(false)}>
+          <form
+            className="modal-card"
+            style={{ maxWidth: 460 }}
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleAddSubmit}
+          >
+            <div className="modal-header">
+              <h2 style={{ margin: 0, fontSize: '1.08rem' }}>Add Previous Season</h2>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setShowAddModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label className="field-label">
+                Season Name
+                <input
+                  type="text"
+                  className="text-input"
+                  required
+                  placeholder="e.g., Summer 2026 OTS League"
+                  value={seasonName}
+                  onChange={(e) => setSeasonName(e.target.value)}
+                />
+              </label>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 80px', gap: 8 }}>
+                <label className="field-label">
+                  1st Name
+                  <input
+                    type="text"
+                    className="text-input"
+                    required
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  Deck
+                  <input
+                    type="text"
+                    className="text-input"
+                    value={firstDeck}
+                    onChange={(e) => setFirstDeck(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  Pts
+                  <input
+                    type="number"
+                    className="number-input"
+                    value={firstPts}
+                    onChange={(e) => setFirstPts(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
+                <label className="field-label">
+                  2nd Place Name
+                  <input
+                    type="text"
+                    className="text-input"
+                    value={secondName}
+                    onChange={(e) => setSecondName(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  Pts
+                  <input
+                    type="number"
+                    className="number-input"
+                    value={secondPts}
+                    onChange={(e) => setSecondPts(e.target.value)}
+                  />
+                </label>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 90px', gap: 8 }}>
+                <label className="field-label">
+                  3rd Place Name
+                  <input
+                    type="text"
+                    className="text-input"
+                    value={thirdName}
+                    onChange={(e) => setThirdName(e.target.value)}
+                  />
+                </label>
+                <label className="field-label">
+                  Pts
+                  <input
+                    type="number"
+                    className="number-input"
+                    value={thirdPts}
+                    onChange={(e) => setThirdPts(e.target.value)}
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="modal-footer">
+              <button type="button" className="btn" onClick={() => setShowAddModal(false)}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-gold">
+                Save Season
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

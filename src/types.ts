@@ -72,6 +72,13 @@ export interface ScoringRules {
   dropWorstRounds: number;
 }
 
+export interface ManualTopEntry {
+  rank: 1 | 2 | 3;
+  name: string;
+  deck?: string;
+  points: number;
+}
+
 export interface Season {
   id: string;
   name: string;
@@ -83,6 +90,7 @@ export interface Season {
   scoring: ScoringRules;
   rounds: Round[];
   championPhotoUrl?: string;
+  manualTop3?: ManualTopEntry[];
 }
 
 export interface RoundBreakdownCell {
