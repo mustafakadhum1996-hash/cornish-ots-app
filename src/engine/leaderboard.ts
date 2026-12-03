@@ -101,6 +101,12 @@ function buildRankedSnapshot(
   const accumulators = new Map<string, RawRowAccumulator>();
 
   for (const round of sortedRounds) {
+    const hasExplicitFirst = round.entries.some((e) => e.placement === 1);
+    const maxRoundTotal =
+      !hasExplicitFirst && round.entries.length > 0
+        ? Math.max(...round.entries.map((e) => computeRoundEntryPoints(e, scoring).total))
+        : -Infinity;
+
     for (const entry of round.entries) {
       const duelist = duelistMap.get(entry.duelistId);
       if (!duelist) continue;
@@ -129,7 +135,7 @@ function buildRankedSnapshot(
       acc.roundsPlayed += 1;
       acc.bonusPoints += pts.bonusPoints;
       acc.otsPacksTotal += entry.otsPacksWon ?? 0;
-      if (entry.placement === 1) {
+      if (entry.placement === 1 || (!hasExplicitFirst && pts.total === maxRoundTotal)) {
         acc.roundWins += 1;
       }
       if (entry.deck.trim()) {

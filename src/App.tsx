@@ -30,7 +30,6 @@ import { PodiumShowcase } from './components/PodiumShowcase';
 import { RoundsManager } from './components/RoundsManager';
 import {
   CreateSeasonModal,
-  HallOfFameModal,
   QuickAddDuelistModal,
   RosterManager,
 } from './components/SeasonAndRosterModals';
@@ -86,7 +85,6 @@ export function App() {
   const [selectedDuelistId, setSelectedDuelistId] = useState<string | null>(null);
   const [showCreateSeason, setShowCreateSeason] = useState(false);
   const [showAddPlayer, setShowAddPlayer] = useState(false);
-  const [showHallOfFame, setShowHallOfFame] = useState(false);
   const [judgeCalls, setJudgeCalls] = useState<JudgeCall[]>([]);
   const [judgeLog, setJudgeLog] = useState<JudgeLogEntry[]>(() => loadJudgeLog());
   const [judgeToast, setJudgeToast] = useState<string | null>(null);
@@ -890,7 +888,6 @@ export function App() {
             showKcgnId={canEdit}
             followedIds={followedIds}
             onToggleFollow={toggleFollow}
-            onOpenHallOfFame={() => setShowHallOfFame(true)}
           />
         </>
       )}
@@ -964,14 +961,6 @@ export function App() {
           storeName={state.storeName}
           onClose={() => setShowCreateSeason(false)}
           onCreateSeason={handleCreateSeason}
-        />
-      )}
-
-      {showHallOfFame && (
-        <HallOfFameModal
-          seasons={state.seasons}
-          duelists={state.duelists}
-          onClose={() => setShowHallOfFame(false)}
         />
       )}
 
