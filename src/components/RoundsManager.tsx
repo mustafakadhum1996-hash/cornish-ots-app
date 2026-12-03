@@ -335,7 +335,6 @@ export function RoundsManager({
                       <th className="num">Base Pts</th>
                       <th className="num">Bonus</th>
                       <th className="num">Round Total</th>
-                      <th className="num">OTS Packs</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -388,9 +387,6 @@ export function RoundsManager({
                               style={{ fontWeight: 700, color: 'var(--gold-400)' }}
                             >
                               +{pts.total}
-                            </td>
-                            <td className="num font-mono" style={{ color: 'var(--cyan-400)' }}>
-                              {entry.otsPacksWon ?? 0}
                             </td>
                           </tr>
                         );
@@ -1363,35 +1359,6 @@ function RoundWorkflowModal({
                               aria-label={`Increase ${d.name} bonus points`}
                               onClick={() =>
                                 stepEntryField(entry.duelistId, 'bonusPoints', 1)
-                              }
-                            >
-                              +
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="stepper-box">
-                          <span className="stepper-label" style={{ color: 'var(--cyan-400)' }}>
-                            Packs
-                          </span>
-                          <div className="stepper-controls">
-                            <button
-                              type="button"
-                              className="stepper-btn"
-                              aria-label={`Decrease ${d.name} OTS packs`}
-                              onClick={() =>
-                                stepEntryField(entry.duelistId, 'otsPacksWon', -1)
-                              }
-                            >
-                              −
-                            </button>
-                            <span className="stepper-val">{entry.otsPacksWon ?? 0}</span>
-                            <button
-                              type="button"
-                              className="stepper-btn"
-                              aria-label={`Increase ${d.name} OTS packs`}
-                              onClick={() =>
-                                stepEntryField(entry.duelistId, 'otsPacksWon', 1)
                               }
                             >
                               +

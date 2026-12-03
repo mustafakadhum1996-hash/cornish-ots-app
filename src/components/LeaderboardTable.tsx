@@ -384,7 +384,6 @@ export function LeaderboardTable({
                     <th className="num">OMW %</th>
                     <th className="center">Rounds</th>
                     <th className="center">1st Finishes</th>
-                    <th className="num">OTS Packs</th>
                   </>
                 ) : (
                   sortedRounds.map((round) => (
@@ -517,12 +516,6 @@ export function LeaderboardTable({
                         ) : (
                           <span style={{ color: 'var(--text-muted)' }}>0</span>
                         )}
-                      </td>
-                      <td
-                        className="num font-mono tabular-nums"
-                        style={{ color: 'var(--cyan-400)' }}
-                      >
-                        {row.otsPacksTotal}
                       </td>
                     </>
                   ) : (

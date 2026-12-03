@@ -117,7 +117,6 @@ export function exportLeaderboardCsv(
     'Match Win %',
     'OMW %',
     'Events Played',
-    'OTS Packs',
     ...sortedRounds.map((r) => `R${r.number} Pts`),
   ];
 
@@ -143,7 +142,6 @@ export function exportLeaderboardCsv(
       row.matchWinPct.toFixed(1),
       row.omwPct !== null ? row.omwPct.toFixed(1) : 'N/A',
       row.roundsPlayed,
-      row.otsPacksTotal,
       ...sortedRounds.map((r) => {
         const cell = row.roundBreakdown[r.id];
         if (!cell) return '-';

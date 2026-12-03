@@ -112,15 +112,6 @@ export function DuelistProfileModal({
                 {row.matchWinPct.toFixed(1)}%
               </div>
             </div>
-            <div className="kpi-card" style={{ padding: 12 }}>
-              <div className="kpi-label">OTS Packs</div>
-              <div
-                className="kpi-value"
-                style={{ fontSize: '1.15rem', color: 'var(--cyan-400)' }}
-              >
-                {row.otsPacksTotal}
-              </div>
-            </div>
           </div>
 
           {history.length > 0 && (
@@ -307,11 +298,6 @@ export function DuelistProfileModal({
                         Record {cell.wins}W-{cell.losses}L
                         {cell.draws > 0 ? `-${cell.draws}D` : ''}
                       </span>
-                      {cell.otsPacksWon > 0 && (
-                        <span className="font-mono" style={{ color: 'var(--cyan-400)' }}>
-                          {cell.otsPacksWon} OTS {cell.otsPacksWon === 1 ? 'Pack' : 'Packs'}
-                        </span>
-                      )}
                     </div>
                   </div>
 

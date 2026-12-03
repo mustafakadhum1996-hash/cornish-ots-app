@@ -792,7 +792,7 @@ export function App() {
           </div>
           <div className="kpi-value tabular-nums">{leaderboard.length}</div>
           <div className="kpi-sub">
-            {kpiStats.totalMatches} matches • {kpiStats.totalPacks} OTS packs awarded
+            {kpiStats.totalMatches} matches recorded
           </div>
         </div>
 
