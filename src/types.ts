@@ -43,6 +43,15 @@ export interface RoundEntry {
   placement?: number;
 }
 
+export interface EventTimer {
+  durationMin: number;
+  extraTurns: number;
+  swissRound: number;
+  status: 'idle' | 'running' | 'paused' | 'extra';
+  endsAt?: number;
+  remainingMs?: number;
+}
+
 export interface Round {
   id: string;
   number: number;
@@ -52,6 +61,7 @@ export interface Round {
   notes?: string;
   entries: RoundEntry[];
   matches?: RoundMatch[];
+  timer?: EventTimer;
 }
 
 export interface ScoringRules {

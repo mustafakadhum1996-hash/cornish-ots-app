@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DuelistProfileModal } from './components/DuelistProfileModal';
+import { EventTimerCard } from './components/EventTimerCard';
 import { LeaderboardTable } from './components/LeaderboardTable';
 import { MetaAnalytics } from './components/MetaAnalytics';
 import { PodiumShowcase } from './components/PodiumShowcase';
@@ -616,6 +617,14 @@ export function App() {
 
       {activeTab === 'leaderboard' && (
         <>
+          {tvMode && (
+            <EventTimerCard
+              round={activeSeason.rounds[activeSeason.rounds.length - 1]}
+              canEdit={false}
+              tvMode
+              onSaveTimer={handleSaveRound}
+            />
+          )}
           {!tvMode && (() => {
             const myRow = leaderboard.find((r) => followedIds.includes(r.duelist.id));
             if (!myRow) return null;
