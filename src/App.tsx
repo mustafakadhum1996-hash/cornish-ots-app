@@ -24,7 +24,6 @@ import { DuelistProfileModal } from './components/DuelistProfileModal';
 import { EventTimerCard } from './components/EventTimerCard';
 import { FullScreenTimer } from './components/FullScreenTimer';
 import { HallOfFameScreen } from './components/HallOfFameScreen';
-import { JudgeCallBanner } from './components/JudgeCallBanner';
 import { LeaderboardTable } from './components/LeaderboardTable';
 import { MetaAnalytics } from './components/MetaAnalytics';
 import { PodiumShowcase } from './components/PodiumShowcase';
@@ -50,18 +49,6 @@ import {
   signOutAdmin,
   subscribeRemoteState,
 } from './utils/cloud';
-import {
-  acceptJudgeCall,
-  appendJudgeLog,
-  clearAllJudgeCalls,
-  clearJudgeLog,
-  finishJudgeCall,
-  loadJudgeLog,
-  playJudgeAlert,
-  subscribeJudgeCalls,
-  type JudgeCall,
-  type JudgeLogEntry,
-} from './utils/judgeCalls';
 import { shareTextFile } from './utils/files';
 import {
   clearStoreState,
@@ -87,10 +74,6 @@ export function App() {
   const [showCreateSeason, setShowCreateSeason] = useState(false);
   const [showAddPlayer, setShowAddPlayer] = useState(false);
   const [showHallOfFame, setShowHallOfFame] = useState(false);
-  const [judgeCalls, setJudgeCalls] = useState<JudgeCall[]>([]);
-  const [judgeLog, setJudgeLog] = useState<JudgeLogEntry[]>(() => loadJudgeLog());
-  const [judgeToast, setJudgeToast] = useState<string | null>(null);
-  const seenWaitingIdsRef = useRef<Set<string>>(new Set());
   const [followedIds, setFollowedIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem('cornish_ots_followed_ids');
@@ -365,134 +348,55 @@ export function App() {
     setRole('viewer');
   };
 
-  useEffect(() => {
-    if (!isCloudConfigured) return;
-    return subscribeJudgeCalls((calls) => {
-      setJudgeCalls(calls);
-      if (canEdit) {
-        for (const c of calls) {
-          if (c.status === 'waiting' && !seenWaitingIdsRef.current.has(c.id)) {
-            seenWaitingIdsRef.current.add(c.id);
-            playJudgeAlert();
-          }
-        }
-      }
-    });
-  }, [canEdit]);
-
-  const waitingJudgeCalls = useMemo(
-    () => judgeCalls.filter((c) => c.status === 'waiting'),
-    [judgeCalls],
-  );
-
-  const handleAcceptJudgeCall = (call: JudgeCall) => {
-    void acceptJudgeCall(call.id).catch(() => {});
-  };
-
-  const handleDismissJudgeCall = (call: JudgeCall) => {
-    void finishJudgeCall(call.id).catch(() => {});
-  };
-
-  const handleEndJudgeCall = (
-    call: JudgeCall,
-    seconds: number,
-    swissRound: number,
-  ) => {
-    void finishJudgeCall(call.id).catch(() => {});
-    const nextLog = appendJudgeLog({
-      playerName: call.player_name,
-      seconds,
-      timerRound: swissRound,
-      eventLabel: call.event_label,
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      createdAtMs: Date.now(),
-    });
-    setJudgeLog(nextLog);
-    const mins = Math.max(1, Math.round(seconds / 60));
-    setJudgeToast(`${call.player_name} · ${mins} min`);
-    window.setTimeout(() => setJudgeToast(null), 4000);
-  };
-
-  const handleClearJudgeEvent = () => {
-    clearJudgeLog();
-    setJudgeLog([]);
-    void clearAllJudgeCalls().catch(() => {});
-  };
-
-  const judgeBanner = canEdit ? (
-    <JudgeCallBanner
-      waitingCalls={waitingJudgeCalls}
-      toastMessage={judgeToast}
-      onAccept={handleAcceptJudgeCall}
-      onDismiss={handleDismissJudgeCall}
-    />
-  ) : null;
-
   if (screen === 'start') {
     return (
-      <>
-        {judgeBanner}
-        <StartScreen
-          onEnter={handleEnter}
-          isAdmin={role === 'admin'}
-          duelists={state.duelists}
-          waitingJudgeCount={canEdit ? waitingJudgeCalls.length : 0}
-        />
-      </>
+      <StartScreen
+        onEnter={handleEnter}
+        isAdmin={role === 'admin'}
+        duelists={state.duelists}
+      />
     );
   }
 
   if (screen === 'hall') {
     return (
-      <>
-        {judgeBanner}
-        <HallOfFameScreen
-          seasons={state.seasons}
-          duelists={state.duelists}
-          canEdit={canEdit}
-          onHome={() => setScreen('start')}
-          onUpdateSeasonPhoto={(seasonId, photoUrl) =>
-            setState((prev) => ({
-              ...prev,
-              seasons: prev.seasons.map((s) =>
-                s.id === seasonId ? { ...s, championPhotoUrl: photoUrl } : s,
-              ),
-            }))
-          }
-        />
-      </>
+      <HallOfFameScreen
+        seasons={state.seasons}
+        duelists={state.duelists}
+        canEdit={canEdit}
+        onHome={() => setScreen('start')}
+        onUpdateSeasonPhoto={(seasonId, photoUrl) =>
+          setState((prev) => ({
+            ...prev,
+            seasons: prev.seasons.map((s) =>
+              s.id === seasonId ? { ...s, championPhotoUrl: photoUrl } : s,
+            ),
+          }))
+        }
+      />
     );
   }
 
   if (screen === 'timer') {
     const latestRound = activeSeason.rounds[activeSeason.rounds.length - 1];
     return (
-      <>
-        {judgeBanner}
-        <FullScreenTimer
-          timer={state.timer}
-          eventTitle={latestRound?.name ?? activeSeason.name}
-          canEdit={canEdit}
-          duelists={state.duelists}
-          judgeCalls={judgeCalls}
-          judgeLog={judgeLog}
-          onHome={() => setScreen('start')}
-          onUpdateTimer={(nextTimer) =>
-            setState((prev) => ({
-              ...prev,
-              timer: nextTimer,
-            }))
-          }
-          onJudgeCallEnd={handleEndJudgeCall}
-          onClearJudgeEvent={handleClearJudgeEvent}
-        />
-      </>
+      <FullScreenTimer
+        timer={state.timer}
+        eventTitle={latestRound?.name ?? activeSeason.name}
+        canEdit={canEdit}
+        onHome={() => setScreen('start')}
+        onUpdateTimer={(nextTimer) =>
+          setState((prev) => ({
+            ...prev,
+            timer: nextTimer,
+          }))
+        }
+      />
     );
   }
 
   return (
     <div className={`app-shell ${tvMode ? 'tv-mode' : ''}`}>
-      {judgeBanner}
       <header className="top-header">
         <div className="brand-group">
           <div className="brand-emblem desktop-only">

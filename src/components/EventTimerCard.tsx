@@ -220,7 +220,7 @@ export function EventTimerCard({
               color: colorVar,
             }}
           >
-            {isTimeUp ? 'TIME' : formatClock(remainingMs)}
+            {isTimeUp ? `TIME - ${timer.extraTurns} extra turns` : formatClock(remainingMs)}
           </div>
         </div>
       </div>
