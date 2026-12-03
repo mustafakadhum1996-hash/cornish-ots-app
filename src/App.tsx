@@ -7,6 +7,7 @@ import {
   Download,
   FileDown,
   FileUp,
+  Home,
   Lock,
   Monitor,
   MonitorOff,
@@ -33,7 +34,7 @@ import {
 } from './components/SeasonAndRosterModals';
 import { StartScreen } from './components/StartScreen';
 import cornishLogo from './assets/cornish-logo.jpg';
-import type { AppRole } from './components/StartScreen';
+import type { AppRole, TopScreen } from './components/StartScreen';
 import {
   computeDeckMetaStats,
   computeSeasonLeaderboard,
@@ -60,7 +61,8 @@ type ActiveTab = 'leaderboard' | 'rounds' | 'meta' | 'roster';
 
 export function App() {
   const [state, setState] = useState<StoreAppState>(() => loadStoreState());
-  const [role, setRole] = useState<AppRole | null>(null);
+  const [role, setRole] = useState<AppRole>('viewer');
+  const [screen, setScreen] = useState<TopScreen>('start');
   const [cloudStatus, setCloudStatus] = useState<'connecting' | 'live' | 'offline'>(
     isCloudConfigured ? 'connecting' : 'offline',
   );
@@ -318,9 +320,25 @@ export function App() {
     }
   };
 
-  const handleEnter = (nextRole: AppRole) => {
-    if (nextRole === 'viewer') void signOutAdmin();
+  useEffect(() => {
+    const onPopState = () => setScreen('start');
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateToScreen = (next: TopScreen) => {
+    if (next !== 'start' && screen === 'start') {
+      window.history.pushState({ screen: next }, '');
+    }
+    setScreen(next);
+  };
+
+  const handleEnter = (
+    nextRole: AppRole,
+    target: Exclude<TopScreen, 'start'> = 'leaderboard',
+  ) => {
     setRole(nextRole);
+    navigateToScreen(target);
   };
 
   const handleLock = () => {
@@ -328,8 +346,42 @@ export function App() {
     setRole('viewer');
   };
 
-  if (!role) {
-    return <StartScreen onEnter={handleEnter} />;
+  if (screen === 'start') {
+    return <StartScreen onEnter={handleEnter} isAdmin={role === 'admin'} />;
+  }
+
+  if (screen === 'hall') {
+    return (
+      <div className="app-shell">
+        <header className="top-header">
+          <button type="button" className="btn" onClick={() => setScreen('start')}>
+            <Home size={15} />
+            Home
+          </button>
+          <h1 className="brand-title" style={{ margin: 0 }}>Hall of fame</h1>
+        </header>
+        <div className="panel empty-state" style={{ marginTop: 16 }}>
+          Hall of fame screen — coming in Phase 4.
+        </div>
+      </div>
+    );
+  }
+
+  if (screen === 'timer') {
+    return (
+      <div className="app-shell">
+        <header className="top-header">
+          <button type="button" className="btn" onClick={() => setScreen('start')}>
+            <Home size={15} />
+            Home
+          </button>
+          <h1 className="brand-title" style={{ margin: 0 }}>Timer</h1>
+        </header>
+        <div className="panel empty-state" style={{ marginTop: 16 }}>
+          Full-screen timer — coming in Phase 5.
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -382,6 +434,15 @@ export function App() {
         </div>
 
         <div className="header-controls">
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setScreen('start')}
+            title="Return to Start screen"
+          >
+            <Home size={15} />
+            Home
+          </button>
           <select
             className="select-input season-select-chip"
             aria-label="Select Season"

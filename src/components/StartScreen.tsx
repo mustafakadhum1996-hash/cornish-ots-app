@@ -1,15 +1,17 @@
-import { ArrowRight, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Clock, Lock, ShieldCheck, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import logo from '../assets/cornish-logo.jpg';
 import { signInAdmin } from '../utils/cloud';
 
 export type AppRole = 'admin' | 'viewer';
+export type TopScreen = 'start' | 'leaderboard' | 'hall' | 'timer';
 
 interface StartScreenProps {
-  onEnter: (role: AppRole) => void;
+  onEnter: (role: AppRole, target?: Exclude<TopScreen, 'start'>) => void;
+  isAdmin?: boolean;
 }
 
-export function StartScreen({ onEnter }: StartScreenProps) {
+export function StartScreen({ onEnter, isAdmin = false }: StartScreenProps) {
   const [showLogin, setShowLogin] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,7 +25,7 @@ export function StartScreen({ onEnter }: StartScreenProps) {
     setError(null);
     try {
       await signInAdmin(email.trim(), password);
-      onEnter('admin');
+      onEnter('admin', 'leaderboard');
     } catch (err) {
       const message = err instanceof Error ? err.message : '';
       setError(
@@ -47,7 +49,7 @@ export function StartScreen({ onEnter }: StartScreenProps) {
 
       <div className="start-kicker">
         <ShieldCheck size={14} />
-        Yu-Gi-Oh! OTS Season Leaderboard
+        YU-GI-OH! OTS
       </div>
 
       {!showLogin ? (
@@ -55,10 +57,44 @@ export function StartScreen({ onEnter }: StartScreenProps) {
           <button
             type="button"
             className="btn btn-gold start-btn"
-            onClick={() => onEnter('viewer')}
+            style={{ justifyContent: 'space-between' }}
+            onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'leaderboard')}
           >
-            Start
+            <span style={{ textAlign: 'left' }}>
+              <span style={{ display: 'block', fontWeight: 700 }}>Leaderboard</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', opacity: 0.85, fontWeight: 500 }}>
+                All details
+              </span>
+            </span>
             <ArrowRight size={18} />
+          </button>
+          <button
+            type="button"
+            className="btn start-btn"
+            style={{ justifyContent: 'space-between' }}
+            onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'hall')}
+          >
+            <span style={{ textAlign: 'left' }}>
+              <span style={{ display: 'block', fontWeight: 700 }}>Hall of fame</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                Past winners
+              </span>
+            </span>
+            <Trophy size={18} style={{ color: 'var(--gold-400)' }} />
+          </button>
+          <button
+            type="button"
+            className="btn start-btn"
+            style={{ justifyContent: 'space-between' }}
+            onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'timer')}
+          >
+            <span style={{ textAlign: 'left' }}>
+              <span style={{ display: 'block', fontWeight: 700 }}>Timer</span>
+              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+                Round clock
+              </span>
+            </span>
+            <Clock size={18} style={{ color: 'var(--cyan-400)' }} />
           </button>
           <button
             type="button"
@@ -66,7 +102,7 @@ export function StartScreen({ onEnter }: StartScreenProps) {
             onClick={() => setShowLogin(true)}
           >
             <Lock size={13} />
-            Store admin access
+            {isAdmin ? 'Admin signed in' : 'Store admin access'}
           </button>
         </div>
       ) : (
