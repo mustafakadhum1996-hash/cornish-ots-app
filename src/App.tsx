@@ -92,6 +92,7 @@ export function App() {
   const [tvMode, setTvMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedJsonRef = useRef<string | null>(null);
+  const remoteHydratedRef = useRef(!isCloudConfigured);
   const stateJsonRef = useRef('');
   const canEdit = role === 'admin';
 
@@ -117,6 +118,7 @@ export function App() {
     fetchRemoteState()
       .then((remote) => {
         if (cancelled) return;
+        remoteHydratedRef.current = true;
         if (remote) {
           lastSyncedJsonRef.current = JSON.stringify(remote);
           setState(remote);
@@ -134,7 +136,7 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    if (!isCloudConfigured || !canEdit) return;
+    if (!isCloudConfigured || !canEdit || !remoteHydratedRef.current) return;
     const json = JSON.stringify(state);
     if (json === lastSyncedJsonRef.current) return;
 
@@ -301,12 +303,11 @@ export function App() {
     setActiveTab('leaderboard');
   };
 
-  const handleResetDemo = () => {
-    if (
-      window.confirm(
-        'Reset all seasons, rounds, and duelists back to the initial OTS demo dataset?',
-      )
-    ) {
+  const handleResetAll = () => {
+    const typed = window.prompt(
+      'Type RESET to erase all seasons, events, and duelists:',
+    );
+    if (typed === 'RESET') {
       const fresh = clearStoreState();
       setState(fresh);
       setThroughRoundNumber(null);
@@ -426,14 +427,6 @@ export function App() {
               >
                 <FileDown size={15} />
                 Backup
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost desktop-only"
-                onClick={handleResetDemo}
-                title="Reset Demo Data"
-              >
-                <RotateCcw size={15} />
               </button>
               <button
                 type="button"
@@ -714,15 +707,41 @@ export function App() {
       {!tvMode && activeTab === 'meta' && <MetaAnalytics season={activeSeason} />}
 
       {!tvMode && activeTab === 'roster' && (
-        <RosterManager
-          duelists={state.duelists}
-          seasons={state.seasons}
-          onAddDuelist={handleAddDuelist}
-          onUpdateDuelist={handleUpdateDuelist}
-          onDeleteDuelist={handleDeleteDuelist}
-          readOnly={!canEdit}
-          showKcgnId={canEdit}
-        />
+        <>
+          <RosterManager
+            duelists={state.duelists}
+            seasons={state.seasons}
+            onAddDuelist={handleAddDuelist}
+            onUpdateDuelist={handleUpdateDuelist}
+            onDeleteDuelist={handleDeleteDuelist}
+            readOnly={!canEdit}
+            showKcgnId={canEdit}
+          />
+          {canEdit && (
+            <div className="panel" style={{ marginTop: 16, borderColor: 'rgba(251, 113, 133, 0.35)' }}>
+              <div className="panel-header" style={{ marginBottom: 0 }}>
+                <div>
+                  <h3 className="panel-title" style={{ color: 'var(--rose-400)', fontSize: '0.98rem' }}>
+                    <RotateCcw size={16} />
+                    Danger Zone
+                  </h3>
+                  <div className="tiebreak-note">
+                    Erase all seasons, events, and duelists and start with an empty season.
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn"
+                  style={{ borderColor: 'rgba(251, 113, 133, 0.5)', color: 'var(--rose-400)' }}
+                  onClick={handleResetAll}
+                >
+                  <RotateCcw size={15} />
+                  Reset All Data
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
 
       <DuelistProfileModal
