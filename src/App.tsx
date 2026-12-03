@@ -349,7 +349,13 @@ export function App() {
   };
 
   if (screen === 'start') {
-    return <StartScreen onEnter={handleEnter} isAdmin={role === 'admin'} />;
+    return (
+      <StartScreen
+        onEnter={handleEnter}
+        isAdmin={role === 'admin'}
+        duelists={state.duelists}
+      />
+    );
   }
 
   if (screen === 'hall') {

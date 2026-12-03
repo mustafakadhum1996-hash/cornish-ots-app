@@ -1,7 +1,10 @@
-import { ArrowRight, Clock, Lock, ShieldCheck, Trophy } from 'lucide-react';
+import { ArrowRight, Clock, Lock, ShieldCheck, Trophy, User } from 'lucide-react';
 import { useState } from 'react';
 import logo from '../assets/cornish-logo.jpg';
+import type { Duelist } from '../types';
 import { signInAdmin } from '../utils/cloud';
+import { getCurrentPlayer, setCurrentPlayerId } from '../utils/playerIdentity';
+import { PlayerIdentifyModal } from './PlayerIdentifyModal';
 
 export type AppRole = 'admin' | 'viewer';
 export type TopScreen = 'start' | 'leaderboard' | 'hall' | 'timer';
@@ -9,10 +12,19 @@ export type TopScreen = 'start' | 'leaderboard' | 'hall' | 'timer';
 interface StartScreenProps {
   onEnter: (role: AppRole, target?: Exclude<TopScreen, 'start'>) => void;
   isAdmin?: boolean;
+  duelists?: Duelist[];
 }
 
-export function StartScreen({ onEnter, isAdmin = false }: StartScreenProps) {
+export function StartScreen({
+  onEnter,
+  isAdmin = false,
+  duelists = [],
+}: StartScreenProps) {
   const [showLogin, setShowLogin] = useState(false);
+  const [showIdentify, setShowIdentify] = useState(false);
+  const [player, setPlayer] = useState<Duelist | null>(() =>
+    getCurrentPlayer(duelists),
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -96,6 +108,54 @@ export function StartScreen({ onEnter, isAdmin = false }: StartScreenProps) {
             </span>
             <Clock size={18} style={{ color: 'var(--cyan-400)' }} />
           </button>
+
+          {player ? (
+            <div
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                padding: '6px 12px',
+                borderRadius: 999,
+                background: 'var(--cyan-bg)',
+                border: '1px solid var(--cyan-border)',
+                color: 'var(--cyan-400)',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+              }}
+            >
+              <span>Hi, {player.name}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentPlayerId(null);
+                  setPlayer(null);
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-secondary)',
+                  textDecoration: 'underline',
+                  cursor: 'pointer',
+                  fontSize: '0.78rem',
+                  padding: '2px 4px',
+                }}
+              >
+                Not me
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="start-admin-btn"
+              onClick={() => setShowIdentify(true)}
+            >
+              <User size={13} />
+              I&apos;m a player
+            </button>
+          )}
+
           <button
             type="button"
             className="start-admin-btn"
@@ -161,8 +221,16 @@ export function StartScreen({ onEnter, isAdmin = false }: StartScreenProps) {
       )}
 
       <div className="start-footnote">
-        View-only for guests • Admin signs in to record rounds, players &amp; prizing
+        View-only for guests • Admin signs in to record events, players &amp; prizing
       </div>
+
+      {showIdentify && (
+        <PlayerIdentifyModal
+          duelists={duelists}
+          onClose={() => setShowIdentify(false)}
+          onIdentified={(d) => setPlayer(d)}
+        />
+      )}
     </div>
   );
 }

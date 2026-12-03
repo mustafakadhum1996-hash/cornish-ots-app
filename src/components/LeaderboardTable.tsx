@@ -69,11 +69,11 @@ export function LeaderboardTable({
       if (!q) return true;
       return (
         row.duelist.name.toLowerCase().includes(q) ||
-        (row.duelist.kcgnId ?? '').toLowerCase().includes(q) ||
+        (showKcgnId && (row.duelist.kcgnId ?? '').toLowerCase().includes(q)) ||
         row.activeDeck.toLowerCase().includes(q)
       );
     });
-  }, [rows, search, deckFilter, onlyFollowing, followedIds]);
+  }, [rows, search, deckFilter, onlyFollowing, followedIds, showKcgnId]);
 
   return (
     <div className="panel">
