@@ -82,6 +82,7 @@ export interface Season {
   status: 'active' | 'completed' | 'upcoming';
   scoring: ScoringRules;
   rounds: Round[];
+  championPhotoUrl?: string;
 }
 
 export interface RoundBreakdownCell {
@@ -146,4 +147,5 @@ export interface StoreAppState {
   seasons: Season[];
   duelists: Duelist[];
   activeSeasonId: string;
+  timer?: EventTimer;
 }

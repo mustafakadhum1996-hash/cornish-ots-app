@@ -96,3 +96,21 @@ export function subscribeRemoteState(
     void supabase.removeChannel(channel);
   };
 }
+
+export async function uploadChampionPhoto(
+  seasonId: string,
+  blob: Blob,
+): Promise<string> {
+  const supabase = getClient();
+  const path = `${seasonId}.jpg`;
+  const { error } = await withTimeout(
+    supabase.storage.from('champions').upload(path, blob, {
+      upsert: true,
+      contentType: 'image/jpeg',
+    }),
+    15000,
+  );
+  if (error) throw error;
+  const { data } = supabase.storage.from('champions').getPublicUrl(path);
+  return `${data.publicUrl}?t=${Date.now()}`;
+}

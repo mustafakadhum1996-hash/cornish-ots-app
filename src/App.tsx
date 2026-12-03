@@ -22,6 +22,8 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DuelistProfileModal } from './components/DuelistProfileModal';
 import { EventTimerCard } from './components/EventTimerCard';
+import { FullScreenTimer } from './components/FullScreenTimer';
+import { HallOfFameScreen } from './components/HallOfFameScreen';
 import { LeaderboardTable } from './components/LeaderboardTable';
 import { MetaAnalytics } from './components/MetaAnalytics';
 import { PodiumShowcase } from './components/PodiumShowcase';
@@ -352,35 +354,38 @@ export function App() {
 
   if (screen === 'hall') {
     return (
-      <div className="app-shell">
-        <header className="top-header">
-          <button type="button" className="btn" onClick={() => setScreen('start')}>
-            <Home size={15} />
-            Home
-          </button>
-          <h1 className="brand-title" style={{ margin: 0 }}>Hall of fame</h1>
-        </header>
-        <div className="panel empty-state" style={{ marginTop: 16 }}>
-          Hall of fame screen — coming in Phase 4.
-        </div>
-      </div>
+      <HallOfFameScreen
+        seasons={state.seasons}
+        duelists={state.duelists}
+        canEdit={canEdit}
+        onHome={() => setScreen('start')}
+        onUpdateSeasonPhoto={(seasonId, photoUrl) =>
+          setState((prev) => ({
+            ...prev,
+            seasons: prev.seasons.map((s) =>
+              s.id === seasonId ? { ...s, championPhotoUrl: photoUrl } : s,
+            ),
+          }))
+        }
+      />
     );
   }
 
   if (screen === 'timer') {
+    const latestRound = activeSeason.rounds[activeSeason.rounds.length - 1];
     return (
-      <div className="app-shell">
-        <header className="top-header">
-          <button type="button" className="btn" onClick={() => setScreen('start')}>
-            <Home size={15} />
-            Home
-          </button>
-          <h1 className="brand-title" style={{ margin: 0 }}>Timer</h1>
-        </header>
-        <div className="panel empty-state" style={{ marginTop: 16 }}>
-          Full-screen timer — coming in Phase 5.
-        </div>
-      </div>
+      <FullScreenTimer
+        timer={state.timer}
+        eventTitle={latestRound?.name ?? activeSeason.name}
+        canEdit={canEdit}
+        onHome={() => setScreen('start')}
+        onUpdateTimer={(nextTimer) =>
+          setState((prev) => ({
+            ...prev,
+            timer: nextTimer,
+          }))
+        }
+      />
     );
   }
 
