@@ -443,7 +443,7 @@ export function LeaderboardTable({
                             className="font-mono"
                             style={{ fontSize: '0.71rem', color: 'var(--text-muted)' }}
                           >
-                            Konami ID {row.duelist.kcgnId}
+                            Card Game ID {row.duelist.kcgnId}
                           </div>
                         )}
                       </div>

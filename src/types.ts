@@ -62,6 +62,14 @@ export interface Round {
   entries: RoundEntry[];
   matches?: RoundMatch[];
   timer?: EventTimer;
+  importedFrom?: string;
+  importedMatches?: Array<{
+    round: number;
+    table: string;
+    p1: string;
+    p2: string;
+    winner: string;
+  }>;
 }
 
 export interface ScoringRules {

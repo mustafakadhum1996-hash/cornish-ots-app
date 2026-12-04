@@ -46,13 +46,13 @@ export function PlayerIdentifyModal({
 
         <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <label className="field-label">
-            Enter your Konami ID
+            Enter your Card Game ID
             <input
               type="text"
               inputMode="numeric"
               autoFocus
               className="text-input"
-              placeholder="Enter your Konami ID"
+              placeholder="Enter your Card Game ID"
               value={konamiId}
               onChange={(e) => {
                 setKonamiId(e.target.value);

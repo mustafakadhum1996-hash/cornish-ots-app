@@ -108,7 +108,7 @@ export function exportLeaderboardCsv(
   const headers = [
     'Rank',
     'Duelist',
-    'Konami ID',
+    'Card Game ID',
     'Active Deck',
     'Total Points',
     'Wins',

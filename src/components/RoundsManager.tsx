@@ -11,10 +11,11 @@ import {
   Swords,
   Trash2,
   Trophy,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { computeRoundEntryPoints } from '../engine/leaderboard';
 import type {
   Duelist,
@@ -25,7 +26,9 @@ import type {
   Season,
   TournamentFormat,
 } from '../types';
+import { parseKcgnXml, type ParsedTournament } from '../utils/kcgnImport';
 import { AttributeBadge } from './AttributeBadge';
+import { ImportTournamentModal } from './ImportTournamentModal';
 
 interface RoundsManagerProps {
   season: Season;
@@ -74,6 +77,22 @@ export function RoundsManager({
   const [editingRound, setEditingRound] = useState<Round | null>(null);
   const [initialStep, setInitialStep] = useState<'setup' | 'scores'>('setup');
   const [isNewRound, setIsNewRound] = useState(false);
+  const [importedParsed, setImportedParsed] = useState<ParsedTournament | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      setImportedParsed(parseKcgnXml(text));
+    } catch (err) {
+      window.alert(
+        err instanceof Error ? err.message : 'Could not read the tournament file.',
+      );
+    }
+  };
 
   useEffect(() => {
     if (!sortedRounds.some((r) => r.id === selectedRoundId)) {
@@ -144,14 +163,31 @@ export function RoundsManager({
           </div>
         </div>
         {!readOnly && (
-          <button
-            type="button"
-            className="btn btn-gold"
-            onClick={openNewRoundModal}
-          >
-            <Plus size={16} />
-            Record New Event
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept=".xml,.txt,text/xml,text/plain"
+              className="visually-hidden"
+              onChange={handleImportFile}
+            />
+            <button
+              type="button"
+              className="btn"
+              onClick={() => importInputRef.current?.click()}
+            >
+              <Upload size={15} />
+              Import tournament
+            </button>
+            <button
+              type="button"
+              className="btn btn-gold"
+              onClick={openNewRoundModal}
+            >
+              <Plus size={16} />
+              Record New Event
+            </button>
+          </div>
         )}
       </div>
 
@@ -498,6 +534,20 @@ export function RoundsManager({
             onSaveRound(saved);
             setSelectedRoundId(saved.id);
             setEditingRound(null);
+          }}
+        />
+      )}
+
+      {importedParsed && (
+        <ImportTournamentModal
+          parsed={importedParsed}
+          season={season}
+          duelists={duelists}
+          onClose={() => setImportedParsed(null)}
+          onAddDuelist={onAddDuelist}
+          onSaveRound={(saved) => {
+            onSaveRound(saved);
+            setSelectedRoundId(saved.id);
           }}
         />
       )}
@@ -916,7 +966,7 @@ function RoundWorkflowModal({
                 <input
                   type="text"
                   className="text-input font-mono"
-                  placeholder="Konami ID (optional)"
+                  placeholder="Card Game ID (optional)"
                   style={{ flex: '1 1 150px', padding: '7px 10px' }}
                   value={quickKcgnId}
                   onChange={(e) => setQuickKcgnId(e.target.value)}
@@ -1115,7 +1165,7 @@ function RoundWorkflowModal({
             <input
               type="text"
               className="text-input font-mono"
-              placeholder="Konami ID (opt)"
+              placeholder="Card Game ID (opt)"
               style={{ width: 130, padding: '6px 10px', fontSize: '0.82rem' }}
               value={quickKcgnId}
               onChange={(e) => setQuickKcgnId(e.target.value)}

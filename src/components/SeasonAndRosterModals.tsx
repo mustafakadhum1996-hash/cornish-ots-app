@@ -122,7 +122,7 @@ export function RosterManager({
             />
           </label>
           <label className="field-label">
-            Konami ID (Optional)
+            Card Game ID (Optional)
             <input
               type="text"
               className="text-input font-mono"
@@ -174,7 +174,7 @@ export function RosterManager({
             <thead>
               <tr>
                 <th>Player</th>
-                {showKcgnId && <th>Konami ID</th>}
+                {showKcgnId && <th>Card Game ID</th>}
                 <th>Primary Deck</th>
                 <th>Joined</th>
                 {!readOnly && <th className="num">Actions</th>}
@@ -395,7 +395,7 @@ export function QuickAddDuelistModal({
             />
           </label>
           <label className="field-label">
-            Konami ID (Optional)
+            Card Game ID (Optional)
             <input
               type="text"
               className="text-input font-mono"
