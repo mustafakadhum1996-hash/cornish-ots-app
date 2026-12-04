@@ -1,6 +1,5 @@
 import { Award, Crown, Medal, TrendingDown, TrendingUp } from 'lucide-react';
 import type { LeaderboardRow } from '../types';
-import { AttributeBadge } from './AttributeBadge';
 
 interface PodiumShowcaseProps {
   topThree: LeaderboardRow[];
@@ -57,7 +56,6 @@ export function PodiumShowcase({
 
           <h3 className="podium-name">{row.duelist.name}</h3>
           <div className="podium-meta">
-            <AttributeBadge attribute={row.duelist.attribute} />
             <span className="deck-tag">{row.activeDeck}</span>
             {showKcgnId && row.duelist.kcgnId && (
               <span className="font-mono" style={{ fontSize: '0.72rem' }}>

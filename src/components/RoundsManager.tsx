@@ -27,7 +27,6 @@ import type {
   TournamentFormat,
 } from '../types';
 import { parseKcgnXml, type ParsedTournament } from '../utils/kcgnImport';
-import { AttributeBadge } from './AttributeBadge';
 import { ImportTournamentModal } from './ImportTournamentModal';
 
 interface RoundsManagerProps {
@@ -404,7 +403,6 @@ export function RoundsManager({
                             </td>
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                                <AttributeBadge attribute={duelist.attribute} />
                                 <span style={{ fontWeight: 600 }}>{duelist.name}</span>
                               </div>
                             </td>
@@ -1210,7 +1208,6 @@ function RoundWorkflowModal({
                       >
                         <div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <AttributeBadge attribute={d.attribute} />
                             <span style={{ fontWeight: 700, fontSize: '1rem' }}>
                               {d.name}
                             </span>

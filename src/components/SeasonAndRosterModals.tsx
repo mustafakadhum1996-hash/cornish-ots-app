@@ -2,17 +2,6 @@ import { Check, Edit3, Plus, Trash2, Trophy, UserPlus, Users, X } from 'lucide-r
 import { useMemo, useState } from 'react';
 import { computeSeasonLeaderboard } from '../engine/leaderboard';
 import type { CardAttribute, Duelist, Season } from '../types';
-import { AttributeBadge } from './AttributeBadge';
-
-const ATTRIBUTES: CardAttribute[] = [
-  'DARK',
-  'LIGHT',
-  'FIRE',
-  'WATER',
-  'WIND',
-  'EARTH',
-  'DIVINE',
-];
 
 interface RosterManagerProps {
   duelists: Duelist[];
@@ -36,7 +25,7 @@ export function RosterManager({
   const [name, setName] = useState('');
   const [kcgnId, setKcgnId] = useState('');
   const [favoriteDeck, setFavoriteDeck] = useState('');
-  const [attribute, setAttribute] = useState<CardAttribute>('DARK');
+  const attribute: CardAttribute = 'DARK';
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<{
     name: string;
@@ -141,20 +130,6 @@ export function RosterManager({
               onChange={(e) => setFavoriteDeck(e.target.value)}
             />
           </label>
-          <label className="field-label">
-            Signature Attribute
-            <select
-              className="select-input"
-              value={attribute}
-              onChange={(e) => setAttribute(e.target.value as CardAttribute)}
-            >
-              {ATTRIBUTES.map((attr) => (
-                <option key={attr} value={attr}>
-                  {attr}
-                </option>
-              ))}
-            </select>
-          </label>
           <button type="submit" className="btn btn-gold" style={{ marginTop: 4 }}>
             <Plus size={15} /> Add Player
           </button>
@@ -189,23 +164,6 @@ export function RosterManager({
                     <td>
                       {isEditing ? (
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                          <select
-                            className="select-input"
-                            style={{ padding: '4px 6px', fontSize: '0.75rem' }}
-                            value={editDraft.attribute}
-                            onChange={(e) =>
-                              setEditDraft({
-                                ...editDraft,
-                                attribute: e.target.value as CardAttribute,
-                              })
-                            }
-                          >
-                            {ATTRIBUTES.map((attr) => (
-                              <option key={attr} value={attr}>
-                                {attr}
-                              </option>
-                            ))}
-                          </select>
                           <input
                             type="text"
                             className="text-input"
@@ -218,7 +176,6 @@ export function RosterManager({
                         </div>
                       ) : (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <AttributeBadge attribute={d.attribute} />
                           <span style={{ fontWeight: 600 }}>{d.name}</span>
                           {(championshipCounts.get(d.id) ?? 0) > 0 && (
                             <span
@@ -347,7 +304,7 @@ export function QuickAddDuelistModal({
   const [name, setName] = useState('');
   const [kcgnId, setKcgnId] = useState('');
   const [favoriteDeck, setFavoriteDeck] = useState('');
-  const [attribute, setAttribute] = useState<CardAttribute>('DARK');
+  const attribute: CardAttribute = 'DARK';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -414,20 +371,6 @@ export function QuickAddDuelistModal({
                 value={favoriteDeck}
                 onChange={(e) => setFavoriteDeck(e.target.value)}
               />
-            </label>
-            <label className="field-label">
-              Attribute
-              <select
-                className="select-input"
-                value={attribute}
-                onChange={(e) => setAttribute(e.target.value as CardAttribute)}
-              >
-                {ATTRIBUTES.map((attr) => (
-                  <option key={attr} value={attr}>
-                    {attr}
-                  </option>
-                ))}
-              </select>
             </label>
           </div>
         </div>

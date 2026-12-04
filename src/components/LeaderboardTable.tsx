@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { LeaderboardRow, Round } from '../types';
-import { AttributeBadge } from './AttributeBadge';
 
 interface LeaderboardTableProps {
   rows: LeaderboardRow[];
@@ -433,7 +432,6 @@ export function LeaderboardTable({
 
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <AttributeBadge attribute={row.duelist.attribute} />
                       <div>
                         <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                           {row.duelist.name}

@@ -1,6 +1,5 @@
 import { Award, Calendar, Layers, Sparkles, Trophy, X } from 'lucide-react';
 import type { LeaderboardRow } from '../types';
-import { AttributeBadge } from './AttributeBadge';
 
 interface DuelistProfileModalProps {
   row: LeaderboardRow | null;
@@ -59,7 +58,6 @@ export function DuelistProfileModal({
                 #{row.rank}
               </span>
               <h2 style={{ margin: 0, fontSize: '1.18rem' }}>{row.duelist.name}</h2>
-              <AttributeBadge attribute={row.duelist.attribute} />
             </div>
             <div
               className="font-mono"
