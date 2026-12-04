@@ -38,6 +38,13 @@ function formatClock(ms: number): string {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
 }
 
+function formatOvertime(ms: number): string {
+  const cappedSec = Math.min(99 * 60 + 59, Math.max(0, Math.floor(-ms / 1000)));
+  const m = Math.floor(cappedSec / 60);
+  const s = cappedSec % 60;
+  return `+${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
 export function FullScreenTimer({
   timer: propTimer,
   eventTitle,
@@ -128,9 +135,9 @@ export function FullScreenTimer({
   const totalMs = Math.max(1, timer.durationMin * 60000);
   const remainingMs =
     timer.status === 'running' && timer.endsAt
-      ? Math.max(0, timer.endsAt - now)
+      ? timer.endsAt - now
       : timer.status === 'paused' && timer.remainingMs !== undefined
-        ? Math.max(0, timer.remainingMs)
+        ? timer.remainingMs
         : timer.status === 'extra'
           ? 0
           : totalMs;
@@ -202,7 +209,9 @@ export function FullScreenTimer({
         ? 'var(--amber-400)'
         : 'var(--emerald-400)';
 
-  const progressPct = Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
+  const progressPct = isTimeUp
+    ? 100
+    : Math.max(0, Math.min(100, (remainingMs / totalMs) * 100));
 
   const save = (next: EventTimer) => {
     unlockAudio();
@@ -314,7 +323,7 @@ export function FullScreenTimer({
             color: colorVar,
           }}
         >
-          {isTimeUp ? 'TIME' : formatClock(remainingMs)}
+          {isTimeUp ? formatOvertime(remainingMs) : formatClock(remainingMs)}
         </div>
 
         <div
