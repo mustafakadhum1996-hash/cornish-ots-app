@@ -9,9 +9,10 @@ import {
 } from '../utils/judgeCalls';
 import { getCurrentPlayer } from '../utils/playerIdentity';
 import {
-  getPushPermissionStatus,
+  getPushDebugState,
   requestAndRegisterAdminPush,
-  type PushPermissionState,
+  subscribePushDebug,
+  type PushDebugState,
 } from '../utils/adminPush';
 import { PlayerIdentifyModal } from './PlayerIdentifyModal';
 
@@ -63,11 +64,11 @@ export function FullScreenTimer({
   onJudgeCallEnd,
   onClearJudgeEvent,
 }: FullScreenTimerProps) {
-  const [pushPerm, setPushPerm] = useState<PushPermissionState>('unavailable');
+  const [pushDebug, setPushDebug] = useState<PushDebugState>(() => getPushDebugState());
 
   useEffect(() => {
     if (!canEdit) return;
-    void getPushPermissionStatus().then(setPushPerm);
+    return subscribePushDebug(setPushDebug);
   }, [canEdit]);
   const timer = propTimer ?? DEFAULT_TIMER;
   const [now, setNow] = useState(() => Date.now());
@@ -477,7 +478,7 @@ export function FullScreenTimer({
         )}
       </footer>
 
-      {canEdit && pushPerm !== 'unavailable' && (
+      {canEdit && pushDebug.permission !== 'unavailable' && (
         <div
           style={{
             marginTop: 10,
@@ -490,20 +491,27 @@ export function FullScreenTimer({
             gap: 4,
           }}
         >
-          {pushPerm === 'granted' ? (
-            <span>Judge call alerts: On</span>
+          {pushDebug.save === 'ok' ? (
+            <span>Alerts: registered</span>
           ) : (
+            <span>
+              Judge call alerts:{' '}
+              {pushDebug.permission === 'granted' ? 'On' : 'Off'}
+            </span>
+          )}
+          <span style={{ fontSize: 11, opacity: 0.85 }}>
+            perm: {pushDebug.permission} | ch: {pushDebug.channel} | reg:{' '}
+            {pushDebug.registration} | save: {pushDebug.save}
+          </span>
+          {pushDebug.permission !== 'granted' && (
             <>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span>Judge call alerts: Off</span>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => void requestAndRegisterAdminPush().then(setPushPerm)}
-                >
-                  Enable
-                </button>
-              </div>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => void requestAndRegisterAdminPush()}
+              >
+                Enable
+              </button>
               <span>Allow notifications and set battery to Unrestricted</span>
             </>
           )}
