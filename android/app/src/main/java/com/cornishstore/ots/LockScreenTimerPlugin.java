@@ -153,57 +153,30 @@ public class LockScreenTimerPlugin extends Plugin {
         String r = (roundLabel != null && !roundLabel.isEmpty()) ? roundLabel : "ROUND 1";
 
         RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.lock_screen_timer);
-        views.setTextViewText(R.id.lst_header, "Cornish OTS - " + w + " · " + r);
+        views.setTextViewText(R.id.lst_week, "Cornish OTS - " + w);
+        views.setTextViewText(R.id.lst_round, r);
 
         if (remaining <= 0L) {
-            // Overtime: #7F0000 with 3dp white border, white +mm:ss count-up, bold white subline
-            views.setInt(R.id.lst_root, "setBackgroundResource", R.drawable.lock_timer_overtime_bg);
-            views.setTextColor(R.id.lst_header, Color.WHITE);
             long base = SystemClock.elapsedRealtime() - (now - endsAt);
             views.setChronometerCountDown(R.id.lst_chronometer, false);
             views.setChronometer(R.id.lst_chronometer, base, "+%s", true);
-            views.setTextColor(R.id.lst_chronometer, Color.WHITE);
-            views.setTextViewText(R.id.lst_subline, "TIME - 3 extra turns");
-            views.setTextColor(R.id.lst_subline, Color.WHITE);
+            views.setTextColor(R.id.lst_chronometer, Color.parseColor("#FF5252"));
+            views.setTextViewText(R.id.lst_subline, "TIME - 3 EXTRA TURNS");
+            views.setTextColor(R.id.lst_subline, Color.parseColor("#FF5252"));
             views.setInt(R.id.lst_subline, "setTypeface", Typeface.BOLD);
-            views.setImageViewResource(R.id.lst_icon, android.R.drawable.ic_dialog_alert);
-            views.setInt(R.id.lst_icon, "setColorFilter", Color.WHITE);
-        } else if (remaining <= 5L * 60L * 1000L) {
-            // 5 min or less: #D32F2F, digits #FFFFFF, small text #FFE3E3, alarm icon
-            views.setInt(R.id.lst_root, "setBackgroundColor", Color.parseColor("#D32F2F"));
-            views.setTextColor(R.id.lst_header, Color.parseColor("#FFE3E3"));
-            long base = SystemClock.elapsedRealtime() + remaining;
-            views.setChronometerCountDown(R.id.lst_chronometer, true);
-            views.setChronometer(R.id.lst_chronometer, base, null, true);
-            views.setTextColor(R.id.lst_chronometer, Color.WHITE);
-            views.setTextViewText(R.id.lst_subline, "Tap to open the timer");
-            views.setTextColor(R.id.lst_subline, Color.parseColor("#FFE3E3"));
-            views.setImageViewResource(R.id.lst_icon, android.R.drawable.ic_lock_idle_alarm);
-            views.setInt(R.id.lst_icon, "setColorFilter", Color.WHITE);
-        } else if (remaining <= 10L * 60L * 1000L) {
-            // 10 min or less: #FFB300, digits #000000, small text #2B1B00, alarm icon
-            views.setInt(R.id.lst_root, "setBackgroundColor", Color.parseColor("#FFB300"));
-            views.setTextColor(R.id.lst_header, Color.parseColor("#2B1B00"));
-            long base = SystemClock.elapsedRealtime() + remaining;
-            views.setChronometerCountDown(R.id.lst_chronometer, true);
-            views.setChronometer(R.id.lst_chronometer, base, null, true);
-            views.setTextColor(R.id.lst_chronometer, Color.BLACK);
-            views.setTextViewText(R.id.lst_subline, "Tap to open the timer");
-            views.setTextColor(R.id.lst_subline, Color.parseColor("#2B1B00"));
-            views.setImageViewResource(R.id.lst_icon, android.R.drawable.ic_lock_idle_alarm);
-            views.setInt(R.id.lst_icon, "setColorFilter", Color.BLACK);
         } else {
-            // > 10 min: #0B7A3B, digits #FFFFFF, small text #D9F5E3, clock icon
-            views.setInt(R.id.lst_root, "setBackgroundColor", Color.parseColor("#0B7A3B"));
-            views.setTextColor(R.id.lst_header, Color.parseColor("#D9F5E3"));
             long base = SystemClock.elapsedRealtime() + remaining;
             views.setChronometerCountDown(R.id.lst_chronometer, true);
             views.setChronometer(R.id.lst_chronometer, base, null, true);
-            views.setTextColor(R.id.lst_chronometer, Color.WHITE);
+            int digitColor = remaining <= 5L * 60L * 1000L
+                ? Color.parseColor("#FF5252")
+                : remaining <= 10L * 60L * 1000L
+                    ? Color.parseColor("#FFC107")
+                    : Color.parseColor("#34D399");
+            views.setTextColor(R.id.lst_chronometer, digitColor);
             views.setTextViewText(R.id.lst_subline, "Tap to open the timer");
-            views.setTextColor(R.id.lst_subline, Color.parseColor("#D9F5E3"));
-            views.setImageViewResource(R.id.lst_icon, android.R.drawable.ic_menu_recent_history);
-            views.setInt(R.id.lst_icon, "setColorFilter", Color.WHITE);
+            views.setTextColor(R.id.lst_subline, Color.parseColor("#CBD5E1"));
+            views.setInt(R.id.lst_subline, "setTypeface", Typeface.NORMAL);
         }
 
         Intent intent = new Intent(ctx, MainActivity.class);

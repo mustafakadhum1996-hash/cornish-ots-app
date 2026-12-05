@@ -3,55 +3,48 @@
     android:id="@+id/lst_root"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="#0B7A3B"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
+    android:background="@drawable/lock_timer_bg"
+    android:orientation="vertical"
     android:paddingLeft="14dp"
     android:paddingTop="10dp"
     android:paddingRight="14dp"
     android:paddingBottom="10dp">
 
-    <LinearLayout
-        android:layout_width="0dp"
+    <TextView
+        android:id="@+id/lst_week"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Cornish OTS - Week 1"
+        android:textColor="#D4AF37"
+        android:textSize="13sp" />
 
-        <TextView
-            android:id="@+id/lst_header"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="Cornish OTS - Week 1 · ROUND 1"
-            android:textColor="#D9F5E3"
-            android:textSize="12sp"
-            android:textStyle="bold" />
+    <TextView
+        android:id="@+id/lst_round"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:letterSpacing="0.08"
+        android:text="ROUND 1"
+        android:textColor="#F6D365"
+        android:textSize="12sp" />
 
-        <Chronometer
-            android:id="@+id/lst_chronometer"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:includeFontPadding="false"
-            android:textColor="#FFFFFF"
-            android:textSize="46sp" />
+    <Chronometer
+        android:id="@+id/lst_chronometer"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="sans-serif-medium"
+        android:fontFeatureSettings="tnum"
+        android:includeFontPadding="false"
+        android:textColor="#34D399"
+        android:textSize="46sp" />
 
-        <TextView
-            android:id="@+id/lst_subline"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Tap to open the timer"
-            android:textColor="#D9F5E3"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <ImageView
-        android:id="@+id/lst_icon"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
-        android:layout_marginLeft="10dp"
-        android:contentDescription="Timer"
-        android:src="@android:drawable/ic_menu_recent_history" />
+    <TextView
+        android:id="@+id/lst_subline"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Tap to open the timer"
+        android:textColor="#CBD5E1"
+        android:textSize="12sp" />
 
 </LinearLayout>
