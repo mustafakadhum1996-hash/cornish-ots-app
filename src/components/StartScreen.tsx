@@ -266,41 +266,48 @@ export function StartScreen({
         {hasPodium ? (
           <div className="home-podium-row">
             <div className="home-podium-col">
-              <div className="home-podium-nm" style={{ color: '#E2E8F0', fontSize: 13 }}>
+              <div className="home-podium-nm" style={{ color: '#E2E8F0', fontSize: 12 }}>
                 <span className="home-podium-nm-inner">{leaderboard[1].duelist.name}</span>
               </div>
-              <div className="home-podium-pt-num" style={{ fontSize: 15, color: '#F1F5F9' }}>
-                {leaderboard[1].totalPoints}
+              <div className="home-podium-pt-num" style={{ fontSize: 14, color: '#F1F5F9' }}>
+                {leaderboard[1].totalPoints}{' '}
+                <span style={{ fontSize: 12, fontWeight: 500, color: '#A9B6C8' }}>pts</span>
               </div>
-              <div className="home-podium-pts">pts</div>
               <div className="home-podium-bar home-podium-b2">2</div>
             </div>
             <div className="home-podium-col first">
-              <svg width="18" height="14" viewBox="0 0 24 20" fill="#F6D365" aria-hidden="true" style={{ marginBottom: 2 }}>
-                <path d="M2 16L0 4l7 5 5-7 5 7 7-5-2 12H2zm0 2h20v2H2v-2z" />
-              </svg>
-              <div className="home-podium-nm" style={{ color: '#FFFFFF', fontSize: 15 }}>
+              <div className="home-podium-nm" style={{ color: '#FFFFFF', fontSize: 14 }}>
+                <svg
+                  width="16"
+                  height="13"
+                  viewBox="0 0 24 20"
+                  fill="#F6D365"
+                  aria-hidden="true"
+                  style={{ flexShrink: 0, marginBottom: 1 }}
+                >
+                  <path d="M2 16L0 4l7 5 5-7 5 7 7-5-2 12H2zm0 2h20v2H2v-2z" />
+                </svg>
                 <span className="home-podium-nm-inner">{leaderboard[0].duelist.name}</span>
               </div>
-              <div className="home-podium-pt-num" style={{ fontSize: 18, color: '#F6D365' }}>
-                {leaderboard[0].totalPoints}
+              <div className="home-podium-pt-num" style={{ fontSize: 16, color: '#F6D365' }}>
+                {leaderboard[0].totalPoints}{' '}
+                <span style={{ fontSize: 12, fontWeight: 500, color: '#A9B6C8' }}>pts</span>
                 {leaderboard[0].rankDelta != null && leaderboard[0].rankDelta > 0 && (
                   <span style={{ fontSize: 11, color: '#34d399', marginLeft: 4 }}>
                     ▲{leaderboard[0].rankDelta}
                   </span>
                 )}
               </div>
-              <div className="home-podium-pts">pts</div>
               <div className="home-podium-bar home-podium-b1">1</div>
             </div>
             <div className="home-podium-col">
-              <div className="home-podium-nm" style={{ color: '#F0C19A', fontSize: 13 }}>
+              <div className="home-podium-nm" style={{ color: '#F0C19A', fontSize: 12 }}>
                 <span className="home-podium-nm-inner">{leaderboard[2].duelist.name}</span>
               </div>
-              <div className="home-podium-pt-num" style={{ fontSize: 15, color: '#F1F5F9' }}>
-                {leaderboard[2].totalPoints}
+              <div className="home-podium-pt-num" style={{ fontSize: 14, color: '#F1F5F9' }}>
+                {leaderboard[2].totalPoints}{' '}
+                <span style={{ fontSize: 12, fontWeight: 500, color: '#A9B6C8' }}>pts</span>
               </div>
-              <div className="home-podium-pts">pts</div>
               <div className="home-podium-bar home-podium-b3">3</div>
             </div>
           </div>
