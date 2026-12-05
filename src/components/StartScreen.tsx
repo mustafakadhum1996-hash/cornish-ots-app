@@ -6,6 +6,8 @@ import './StartScreen.css';
 import type { Duelist, LeaderboardRow, NextEvent } from '../types';
 import { signInAdmin } from '../utils/cloud';
 
+import { findDuelistByKonamiId, getCurrentPlayer, setCurrentPlayerId } from '../utils/playerIdentity';
+
 export type AppRole = 'admin' | 'viewer';
 export type TopScreen = 'start' | 'leaderboard' | 'hall' | 'timer';
 
@@ -16,6 +18,8 @@ interface StartScreenProps {
   leaderboard?: LeaderboardRow[];
   nextEvent?: NextEvent | null;
   onUpdateNextEvent?: (next: NextEvent | null) => void;
+  onSignOut?: () => void;
+  onAdminTool?: (tool: 'record' | 'addPlayer' | 'import') => void;
   waitingJudgeCount?: number;
 }
 
@@ -26,14 +30,40 @@ export function StartScreen({
   leaderboard = [],
   nextEvent,
   onUpdateNextEvent,
+  onSignOut,
+  onAdminTool,
   waitingJudgeCount = 0,
 }: StartScreenProps) {
-  const [showLogin, setShowLogin] = useState(false);
+  const [showSheet, setShowSheet] = useState(false);
+  const [sheetTab, setSheetTab] = useState<'player' | 'admin'>('player');
+  const [cardId, setCardId] = useState('');
+  const [playerError, setPlayerError] = useState<string | null>(null);
+  const [player, setPlayer] = useState<Duelist | null>(() => getCurrentPlayer(duelists));
+  const [showPlayerMenu, setShowPlayerMenu] = useState(false);
   const [eventModal, setEventModal] = useState<'view' | 'edit' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const submitPlayer = (e: React.FormEvent) => {
+    e.preventDefault();
+    setPlayerError(null);
+    const digits = cardId.replace(/\D/g, '');
+    if (!digits) {
+      setPlayerError('You have no ID identified yet, ask your organiser for registration');
+      return;
+    }
+    const match = findDuelistByKonamiId(digits, duelists);
+    if (!match) {
+      setPlayerError('You have no ID identified yet, ask your organiser for registration');
+      return;
+    }
+    setCurrentPlayerId(match.id);
+    setPlayer(match);
+    setShowSheet(false);
+    setCardId('');
+  };
 
   const submitLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,6 +87,9 @@ export function StartScreen({
 
   const activeDuelistCount = duelists.length;
   const hasPodium = leaderboard.length >= 3 && leaderboard.some((r) => r.roundsPlayed > 0);
+  const playerRow = player ? leaderboard.find((r) => r.duelist.id === player.id) ?? null : null;
+  const firstName = player ? player.name.split(' ')[0] : '';
+  const maskedId = player ? `•••${player.id.slice(-3)}` : '';
   const isEventVisible = Boolean(
     nextEvent &&
       nextEvent.title &&
@@ -66,15 +99,77 @@ export function StartScreen({
 
   return (
     <main className="home-shell">
-      <div className="home-topbar">
-        <button
-          type="button"
-          className="home-signin-btn"
-          onClick={() => setShowLogin(true)}
-        >
-          <User size={18} />
-          {isAdmin ? 'ADMIN' : 'Sign in'}
-        </button>
+      <div className="home-topbar" style={{ position: 'relative', gap: 8 }}>
+        {isAdmin ? (
+          <>
+            <span
+              className="home-signin-btn"
+              style={{
+                background: 'linear-gradient(135deg, #f6d365, #a8841f)',
+                color: '#1a1300',
+                border: 0,
+              }}
+            >
+              ADMIN
+            </span>
+            <button
+              type="button"
+              className="home-signin-btn"
+              onClick={() => onSignOut?.()}
+            >
+              Sign out
+            </button>
+          </>
+        ) : player ? (
+          <>
+            <button
+              type="button"
+              className="home-signin-btn"
+              onClick={() => setShowPlayerMenu((v) => !v)}
+            >
+              <User size={16} />
+              {firstName} {maskedId}
+            </button>
+            {showPlayerMenu && (
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 48,
+                  right: 0,
+                  background: '#101622',
+                  border: '1px solid rgba(148,163,184,0.24)',
+                  borderRadius: 12,
+                  padding: 6,
+                  zIndex: 40,
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setCurrentPlayerId(null);
+                    setPlayer(null);
+                    setShowPlayerMenu(false);
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <button
+            type="button"
+            className="home-signin-btn"
+            onClick={() => {
+              setSheetTab('player');
+              setShowSheet(true);
+            }}
+          >
+            <User size={18} />
+            Sign in
+          </button>
+        )}
       </div>
 
       <HeroLogo />
@@ -202,6 +297,46 @@ export function StartScreen({
 
       <div className="home-spacer" />
 
+      {!isAdmin && player && playerRow && (
+        <div className="home-podium" style={{ padding: '12px 14px' }}>
+          <div className="home-kicker" style={{ marginBottom: 6 }}>YOUR SEASON</div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+            <span>Rank <b>#{playerRow.rank}</b></span>
+            <span><b>{playerRow.totalPoints}</b> pts</span>
+            <span>{playerRow.wins}-{playerRow.losses}-{playerRow.draws}</span>
+          </div>
+        </div>
+      )}
+
+      {isAdmin && (
+        <div className="home-podium" style={{ padding: '12px 14px' }}>
+          <div className="home-kicker" style={{ marginBottom: 8 }}>ADMIN TOOLS</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-sm btn-gold"
+              onClick={() => onAdminTool?.('record')}
+            >
+              Record event
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => onAdminTool?.('addPlayer')}
+            >
+              Add player
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={() => onAdminTool?.('import')}
+            >
+              Import tournament
+            </button>
+          </div>
+        </div>
+      )}
+
       <button
         type="button"
         className="home-main-btn"
@@ -239,64 +374,115 @@ export function StartScreen({
         </button>
       </div>
 
-      {showLogin && (
+      {showSheet && (
         <div
+          onClick={() => setShowSheet(false)}
           style={{
             position: 'fixed',
             inset: 0,
             background: 'rgba(0,0,0,0.65)',
             display: 'flex',
-            alignItems: 'center',
+            alignItems: 'flex-end',
             justifyContent: 'center',
-            padding: 18,
             zIndex: 50,
           }}
         >
-          <form
-            onSubmit={submitLogin}
+          <div
+            onClick={(e) => e.stopPropagation()}
             style={{
               background: '#101622',
-              border: '1px solid rgba(148,163,184,0.2)',
-              borderRadius: 16,
-              padding: 18,
+              borderTop: '1px solid rgba(148,163,184,0.22)',
+              borderRadius: '20px 20px 0 0',
+              padding: '10px 18px 24px',
               width: '100%',
-              maxWidth: 360,
+              maxWidth: 480,
               display: 'flex',
               flexDirection: 'column',
-              gap: 10,
+              gap: 12,
             }}
           >
-            <h3 style={{ margin: 0, fontSize: 16 }}>Admin Sign In</h3>
-            <input
-              type="email"
-              placeholder="Email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              className="input"
+            <div
+              style={{
+                width: 40,
+                height: 4,
+                borderRadius: 2,
+                background: 'rgba(148,163,184,0.4)',
+                margin: '0 auto 4px',
+              }}
             />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="input"
-            />
-            {error && <div style={{ color: '#ef4444', fontSize: 12 }}>{error}</div>}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setShowLogin(false)}
-              >
-                Cancel
-              </button>
-              <button type="submit" className="btn btn-gold" disabled={busy}>
-                {busy ? 'Signing in...' : 'Sign in'}
-              </button>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <h3 style={{ margin: 0, fontSize: 17 }}>Sign in</h3>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${sheetTab === 'player' ? 'btn-gold' : 'btn-ghost'}`}
+                  onClick={() => setSheetTab('player')}
+                >
+                  Player
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${sheetTab === 'admin' ? 'btn-gold' : 'btn-ghost'}`}
+                  onClick={() => setSheetTab('admin')}
+                >
+                  Admin
+                </button>
+              </div>
             </div>
-          </form>
+
+            {sheetTab === 'player' ? (
+              <form onSubmit={submitPlayer} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Card Game ID"
+                  value={cardId}
+                  onChange={(e) => setCardId(e.target.value.replace(/\D/g, ''))}
+                  className="input"
+                />
+                <div style={{ fontSize: 12, color: '#a9b6c8' }}>
+                  No ID yet? Ask your organiser for registration.
+                </div>
+                {playerError && <div style={{ color: '#ef4444', fontSize: 12 }}>{playerError}</div>}
+                <button type="submit" className="btn btn-gold" style={{ height: 44 }}>
+                  View my season
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setShowSheet(false)}
+                >
+                  Continue as guest
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={submitLogin} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <input
+                  type="email"
+                  placeholder="Email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="input"
+                />
+                <input
+                  type="password"
+                  placeholder="Password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="input"
+                />
+                {error && <div style={{ color: '#ef4444', fontSize: 12 }}>{error}</div>}
+                <button type="submit" className="btn btn-gold" style={{ height: 44 }} disabled={busy}>
+                  {busy ? 'Signing in...' : 'Sign in'}
+                </button>
+                <div style={{ fontSize: 12, color: '#a9b6c8', textAlign: 'center' }}>
+                  Only the store admin can edit.
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       )}
       {eventModal && (

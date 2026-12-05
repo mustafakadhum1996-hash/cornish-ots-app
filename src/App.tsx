@@ -601,6 +601,13 @@ export function App() {
               nextEvent,
             }))
           }
+          onSignOut={handleLock}
+          onAdminTool={(tool) => {
+            setRole('admin');
+            setScreen('leaderboard');
+            if (tool === 'record' || tool === 'import') setActiveTab('rounds');
+            else if (tool === 'addPlayer') setShowAddPlayer(true);
+          }}
           waitingJudgeCount={canEdit ? waitingJudgeCalls.length : 0}
         />
       </>
