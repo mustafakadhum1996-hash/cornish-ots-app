@@ -89,9 +89,9 @@ export function FullScreenTimer({
     const syncLockTimer = () => {
       if (timer.status === 'running' && timer.endsAt) {
         void showLockTimer({
+          weekLabel: `Week ${weekNum}`,
+          roundLabel: `ROUND ${timer.swissRound ?? 1}`,
           endsAt: timer.endsAt,
-          week: weekNum,
-          round: timer.swissRound ?? 1,
         });
       } else {
         void hideLockTimer();
@@ -523,9 +523,9 @@ export function FullScreenTimer({
                 void hideLockTimer();
               } else {
                 void requestAndShowLockTimer({
+                  weekLabel: `Week ${weekNum}`,
+                  roundLabel: `ROUND ${timer.swissRound ?? 1}`,
                   endsAt: timer.endsAt!,
-                  week: weekNum,
-                  round: timer.swissRound ?? 1,
                 }).then((ok) => {
                   if (ok) setLockTimerOn(true);
                 });

@@ -1,46 +1,38 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 
-interface LockTimerPlugin {
-  show(options: { endsAt: number; week: number; round: number }): Promise<void>;
+export interface LockScreenTimerArgs {
+  weekLabel: string;
+  roundLabel: string;
+  endsAt: number;
+}
+
+interface LockScreenTimerPlugin {
+  show(options: LockScreenTimerArgs): Promise<void>;
+  update(options: LockScreenTimerArgs): Promise<void>;
   hide(): Promise<void>;
-  checkPermission(): Promise<{ granted: boolean }>;
-  requestPermission(): Promise<{ granted: boolean }>;
   addListener(eventName: 'openTimer', listenerFunc: () => void): Promise<PluginListenerHandle>;
 }
 
-const LockTimer = registerPlugin<LockTimerPlugin>('LockTimer');
+const LockScreenTimer = registerPlugin<LockScreenTimerPlugin>('LockScreenTimer');
 
 export function isLockTimerAvailable(): boolean {
-  return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LockTimer');
+  return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LockScreenTimer');
 }
 
-export async function requestAndShowLockTimer(options: {
-  endsAt: number;
-  week: number;
-  round: number;
-}): Promise<boolean> {
+export async function requestAndShowLockTimer(options: LockScreenTimerArgs): Promise<boolean> {
   if (!isLockTimerAvailable()) return false;
   try {
-    const { granted } = await LockTimer.checkPermission();
-    if (!granted) {
-      const res = await LockTimer.requestPermission();
-      if (!res.granted) return false;
-    }
-    await LockTimer.show(options);
+    await LockScreenTimer.show(options);
     return true;
   } catch {
     return false;
   }
 }
 
-export async function showLockTimer(options: {
-  endsAt: number;
-  week: number;
-  round: number;
-}): Promise<void> {
+export async function showLockTimer(options: LockScreenTimerArgs): Promise<void> {
   if (!isLockTimerAvailable()) return;
   try {
-    await LockTimer.show(options);
+    await LockScreenTimer.update(options);
   } catch {
     // Ignore if permission was revoked.
   }
@@ -49,7 +41,7 @@ export async function showLockTimer(options: {
 export async function hideLockTimer(): Promise<void> {
   if (!isLockTimerAvailable()) return;
   try {
-    await LockTimer.hide();
+    await LockScreenTimer.hide();
   } catch {
     // Ignore.
   }
@@ -58,7 +50,7 @@ export async function hideLockTimer(): Promise<void> {
 export function listenOpenTimer(onOpen: () => void): () => void {
   if (!isLockTimerAvailable()) return () => {};
   let handle: PluginListenerHandle | undefined;
-  void LockTimer.addListener('openTimer', onOpen).then((h) => {
+  void LockScreenTimer.addListener('openTimer', onOpen).then((h) => {
     handle = h;
   });
   return () => {
