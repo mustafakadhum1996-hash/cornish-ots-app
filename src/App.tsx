@@ -22,6 +22,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DuelistProfileModal } from './components/DuelistProfileModal';
 import { FullScreenTimer } from './components/FullScreenTimer';
+import { initAdminPush, unregisterAdminPush } from './utils/adminPush';
 import { HallOfFameScreen } from './components/HallOfFameScreen';
 import { JudgeCallBanner } from './components/JudgeCallBanner';
 import { LeaderboardTable } from './components/LeaderboardTable';
@@ -359,9 +360,29 @@ export function App() {
   };
 
   const handleLock = () => {
-    void signOutAdmin();
+    void unregisterAdminPush().finally(() => signOutAdmin());
     setRole('viewer');
   };
+
+  useEffect(() => {
+    if (!canEdit || !isCloudConfigured) return;
+    let cleanup: (() => void) | undefined;
+    void initAdminPush(() => {
+      setScreen('timer');
+      void fetchRemoteState().then((remote) => {
+        if (remote) {
+          lastSyncedJsonRef.current = JSON.stringify(remote);
+          setState(remote);
+        }
+      });
+      void fetchJudgeCalls().then(setJudgeCalls);
+    }).then((fn) => {
+      cleanup = fn;
+    });
+    return () => {
+      cleanup?.();
+    };
+  }, [canEdit]);
 
   useEffect(() => {
     if (!isCloudConfigured) return;

@@ -8,6 +8,11 @@ import {
   type JudgeLogEntry,
 } from '../utils/judgeCalls';
 import { getCurrentPlayer } from '../utils/playerIdentity';
+import {
+  getPushPermissionStatus,
+  requestAndRegisterAdminPush,
+  type PushPermissionState,
+} from '../utils/adminPush';
 import { PlayerIdentifyModal } from './PlayerIdentifyModal';
 
 interface FullScreenTimerProps {
@@ -58,6 +63,12 @@ export function FullScreenTimer({
   onJudgeCallEnd,
   onClearJudgeEvent,
 }: FullScreenTimerProps) {
+  const [pushPerm, setPushPerm] = useState<PushPermissionState>('unavailable');
+
+  useEffect(() => {
+    if (!canEdit) return;
+    void getPushPermissionStatus().then(setPushPerm);
+  }, [canEdit]);
   const timer = propTimer ?? DEFAULT_TIMER;
   const [now, setNow] = useState(() => Date.now());
   const [player, setPlayer] = useState<Duelist | null>(() => getCurrentPlayer(duelists));
@@ -465,6 +476,39 @@ export function FullScreenTimer({
           </div>
         )}
       </footer>
+
+      {canEdit && pushPerm !== 'unavailable' && (
+        <div
+          style={{
+            marginTop: 10,
+            textAlign: 'center',
+            fontSize: 12,
+            color: 'var(--text-muted, #9ca3af)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 4,
+          }}
+        >
+          {pushPerm === 'granted' ? (
+            <span>Judge call alerts: On</span>
+          ) : (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span>Judge call alerts: Off</span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void requestAndRegisterAdminPush().then(setPushPerm)}
+                >
+                  Enable
+                </button>
+              </div>
+              <span>Allow notifications and set battery to Unrestricted</span>
+            </>
+          )}
+        </div>
+      )}
 
       {canEdit && (acceptedCall || judgeLog.length > 0) && (
         <div
