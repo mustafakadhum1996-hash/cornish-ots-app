@@ -3,6 +3,7 @@ package com.cornishstore.ots;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 
 public class LockScreenTimerReceiver extends BroadcastReceiver {
     public static final String ACTION_UPDATE = "com.cornishstore.ots.LOCK_TIMER_UPDATE";
@@ -21,7 +22,11 @@ public class LockScreenTimerReceiver extends BroadcastReceiver {
             String roundLabel = intent.getStringExtra("roundLabel");
             long endsAt = intent.getLongExtra("endsAt", 0L);
             if (endsAt > 0L) {
-                LockScreenTimerPlugin.postNotification(context, weekLabel, roundLabel, endsAt);
+                try {
+                    LockScreenTimerPlugin.postNotification(context, weekLabel, roundLabel, endsAt);
+                } catch (Throwable t) {
+                    Log.e("LockScreenTimer", "Receiver postNotification failed", t);
+                }
             }
         }
     }

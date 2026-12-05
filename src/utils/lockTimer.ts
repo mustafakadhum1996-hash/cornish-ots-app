@@ -19,13 +19,18 @@ export function isLockTimerAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('LockScreenTimer');
 }
 
-export async function requestAndShowLockTimer(options: LockScreenTimerArgs): Promise<boolean> {
-  if (!isLockTimerAvailable()) return false;
+export async function requestAndShowLockTimer(
+  options: LockScreenTimerArgs,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!isLockTimerAvailable()) {
+    return { ok: false, error: 'Lock-screen timer is only available in the Android app' };
+  }
   try {
     await LockScreenTimer.show(options);
-    return true;
-  } catch {
-    return false;
+    return { ok: true };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err ?? 'Failed to show timer');
+    return { ok: false, error: msg };
   }
 }
 

@@ -13,6 +13,10 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.StyleSpan;
+import android.util.Log;
 import android.widget.RemoteViews;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -35,7 +39,8 @@ import com.getcapacitor.annotation.PermissionCallback;
     }
 )
 public class LockScreenTimerPlugin extends Plugin {
-    private static final String CHANNEL_ID = "timer_lockscreen_v1";
+    private static final String CHANNEL_ID = "timer_lockscreen_v2";
+    private static final String OLD_CHANNEL_ID = "timer_lockscreen_v1";
     private static final int NOTIFICATION_ID = 9002;
     private static final int REQ_10M = 9101;
     private static final int REQ_5M = 9102;
@@ -44,6 +49,12 @@ public class LockScreenTimerPlugin extends Plugin {
 
     @Override
     public void load() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm = (NotificationManager) getContext().getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.deleteNotificationChannel(OLD_CHANNEL_ID);
+            }
+        }
         createChannel(getContext());
         checkOpenTimerIntent(getActivity().getIntent());
     }
@@ -66,9 +77,11 @@ public class LockScreenTimerPlugin extends Plugin {
             NotificationChannel channel = new NotificationChannel(
                 CHANNEL_ID,
                 "Lock-screen Round Timer",
-                NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_DEFAULT
             );
             channel.setSound(null, null);
+            channel.enableVibration(false);
+            channel.setShowBadge(false);
             channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
@@ -101,7 +114,7 @@ public class LockScreenTimerPlugin extends Plugin {
         if (getPermissionState("notifications") == PermissionState.GRANTED) {
             applyShow(call);
         } else {
-            call.reject("Notification permission denied");
+            call.reject("Notifications are blocked for this app");
         }
     }
 
@@ -152,33 +165,6 @@ public class LockScreenTimerPlugin extends Plugin {
         String w = (weekLabel != null && !weekLabel.isEmpty()) ? weekLabel : "Week 1";
         String r = (roundLabel != null && !roundLabel.isEmpty()) ? roundLabel : "ROUND 1";
 
-        RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.lock_screen_timer);
-        views.setTextViewText(R.id.lst_week, "Cornish OTS - " + w);
-        views.setTextViewText(R.id.lst_round, r);
-
-        if (remaining <= 0L) {
-            long base = SystemClock.elapsedRealtime() - (now - endsAt);
-            views.setChronometerCountDown(R.id.lst_chronometer, false);
-            views.setChronometer(R.id.lst_chronometer, base, "+%s", true);
-            views.setTextColor(R.id.lst_chronometer, Color.parseColor("#FF5252"));
-            views.setTextViewText(R.id.lst_subline, "TIME - 3 EXTRA TURNS");
-            views.setTextColor(R.id.lst_subline, Color.parseColor("#FF5252"));
-            views.setInt(R.id.lst_subline, "setTypeface", Typeface.BOLD);
-        } else {
-            long base = SystemClock.elapsedRealtime() + remaining;
-            views.setChronometerCountDown(R.id.lst_chronometer, true);
-            views.setChronometer(R.id.lst_chronometer, base, null, true);
-            int digitColor = remaining <= 5L * 60L * 1000L
-                ? Color.parseColor("#FF5252")
-                : remaining <= 10L * 60L * 1000L
-                    ? Color.parseColor("#FFC107")
-                    : Color.parseColor("#34D399");
-            views.setTextColor(R.id.lst_chronometer, digitColor);
-            views.setTextViewText(R.id.lst_subline, "Tap to open the timer");
-            views.setTextColor(R.id.lst_subline, Color.parseColor("#CBD5E1"));
-            views.setInt(R.id.lst_subline, "setTypeface", Typeface.NORMAL);
-        }
-
         Intent intent = new Intent(ctx, MainActivity.class);
         intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         intent.putExtra("open_timer", true);
@@ -189,19 +175,71 @@ public class LockScreenTimerPlugin extends Plugin {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        Notification notification = new NotificationCompat.Builder(ctx, CHANNEL_ID)
-            .setSmallIcon(R.mipmap.ic_launcher)
-            .setOngoing(true)
-            .setOnlyAlertOnce(true)
-            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .setCustomContentView(views)
-            .setCustomBigContentView(views)
-            .setContentIntent(pendingIntent)
-            .build();
-
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null) {
+        if (nm == null) return;
+
+        try {
+            RemoteViews views = new RemoteViews(ctx.getPackageName(), R.layout.lock_screen_timer);
+            views.setTextViewText(R.id.lst_week, "Cornish OTS - " + w);
+            views.setTextViewText(R.id.lst_round, r);
+
+            if (remaining <= 0L) {
+                long base = SystemClock.elapsedRealtime() - (now - endsAt);
+                views.setChronometerCountDown(R.id.lst_chronometer, false);
+                views.setChronometer(R.id.lst_chronometer, base, "+%s", true);
+                views.setTextColor(R.id.lst_chronometer, Color.parseColor("#FF5252"));
+                SpannableString boldOvertime = new SpannableString("TIME - 3 EXTRA TURNS");
+                boldOvertime.setSpan(new StyleSpan(Typeface.BOLD), 0, boldOvertime.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                views.setTextViewText(R.id.lst_subline, boldOvertime);
+                views.setTextColor(R.id.lst_subline, Color.parseColor("#FF5252"));
+            } else {
+                long base = SystemClock.elapsedRealtime() + remaining;
+                views.setChronometerCountDown(R.id.lst_chronometer, true);
+                views.setChronometer(R.id.lst_chronometer, base, null, true);
+                int digitColor = remaining <= 5L * 60L * 1000L
+                    ? Color.parseColor("#FF5252")
+                    : remaining <= 10L * 60L * 1000L
+                        ? Color.parseColor("#FFC107")
+                        : Color.parseColor("#34D399");
+                views.setTextColor(R.id.lst_chronometer, digitColor);
+                views.setTextViewText(R.id.lst_subline, "Tap to open the timer");
+                views.setTextColor(R.id.lst_subline, Color.parseColor("#CBD5E1"));
+            }
+
+            Notification notification = new NotificationCompat.Builder(ctx, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setShowWhen(false)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setCustomContentView(views)
+                .setCustomBigContentView(views)
+                .setContentIntent(pendingIntent)
+                .build();
+
             nm.notify(NOTIFICATION_ID, notification);
+        } catch (Throwable t) {
+            Log.e("LockScreenTimer", "Custom notification failed", t);
+            Notification fallback = new NotificationCompat.Builder(ctx, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("Cornish OTS - " + w + " · " + r)
+                .setContentText("Tap to open the timer")
+                .setUsesChronometer(true)
+                .setChronometerCountDown(true)
+                .setWhen(endsAt)
+                .setCategory(NotificationCompat.CATEGORY_PROGRESS)
+                .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setShowWhen(false)
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setContentIntent(pendingIntent)
+                .build();
+            nm.notify(NOTIFICATION_ID, fallback);
         }
     }
 

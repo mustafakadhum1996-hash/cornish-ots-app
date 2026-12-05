@@ -73,6 +73,7 @@ export function FullScreenTimer({
   const [pushDebug, setPushDebug] = useState<PushDebugState>(() => getPushDebugState());
   const [showPushDetails, setShowPushDetails] = useState(false);
   const [lockTimerOn, setLockTimerOn] = useState(false);
+  const [lockTimerErr, setLockTimerErr] = useState<string | null>(null);
   const showLockBtn = isLockTimerAvailable();
   const weekMatch = eventTitle.match(/(\d+)/);
   const weekNum = weekMatch ? Number(weekMatch[1]) : 1;
@@ -520,20 +521,31 @@ export function FullScreenTimer({
             onClick={() => {
               if (lockTimerOn) {
                 setLockTimerOn(false);
+                setLockTimerErr(null);
                 void hideLockTimer();
               } else {
+                setLockTimerErr(null);
                 void requestAndShowLockTimer({
                   weekLabel: `Week ${weekNum}`,
                   roundLabel: `ROUND ${timer.swissRound ?? 1}`,
                   endsAt: timer.endsAt!,
-                }).then((ok) => {
-                  if (ok) setLockTimerOn(true);
+                }).then((res) => {
+                  if (res.ok) {
+                    setLockTimerOn(true);
+                  } else {
+                    setLockTimerErr(res.error);
+                  }
                 });
               }
             }}
           >
             {lockTimerOn ? 'Hide from lock screen' : 'Show on lock screen'}
           </button>
+          {lockTimerErr && (
+            <div style={{ marginTop: 4, fontSize: 11, color: '#ef4444' }}>
+              {lockTimerErr}
+            </div>
+          )}
         </div>
       )}
       </footer>
