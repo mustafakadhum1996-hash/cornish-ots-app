@@ -1,10 +1,9 @@
-import { ArrowRight, Clock, Lock, ShieldCheck, Trophy, User } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, Clock, Trophy, User } from 'lucide-react';
 import { useState } from 'react';
 import { HeroLogo } from './HeroLogo';
+import './StartScreen.css';
 import type { Duelist } from '../types';
 import { signInAdmin } from '../utils/cloud';
-import { getCurrentPlayer, setCurrentPlayerId } from '../utils/playerIdentity';
-import { PlayerIdentifyModal } from './PlayerIdentifyModal';
 
 export type AppRole = 'admin' | 'viewer';
 export type TopScreen = 'start' | 'leaderboard' | 'hall' | 'timer';
@@ -23,10 +22,6 @@ export function StartScreen({
   waitingJudgeCount = 0,
 }: StartScreenProps) {
   const [showLogin, setShowLogin] = useState(false);
-  const [showIdentify, setShowIdentify] = useState(false);
-  const [player, setPlayer] = useState<Duelist | null>(() =>
-    getCurrentPlayer(duelists),
-  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -53,198 +48,166 @@ export function StartScreen({
   };
 
   return (
-    <div className="start-screen">
+    <main className="home-shell">
+      <div className="home-topbar">
+        <button
+          type="button"
+          className="home-signin-btn"
+          onClick={() => setShowLogin(true)}
+        >
+          <User size={18} />
+          {isAdmin ? 'ADMIN' : 'Sign in'}
+        </button>
+      </div>
+
       <HeroLogo />
 
-      <div className="start-kicker">
-        <ShieldCheck size={14} />
-        YU-GI-OH! OTS
-      </div>
+      <button
+        type="button"
+        className="home-event"
+        onClick={() => {}}
+      >
+        <div className="home-event-ico">
+          <Calendar size={22} />
+        </div>
+        <div className="home-event-txt">
+          <div className="home-kicker">NEXT EVENT</div>
+          <div className="home-event-title">[EVENT NAME]</div>
+          <div className="home-event-meta">[DAY · TIME] · [LOCATION]</div>
+        </div>
+        <ChevronRight size={18} color="#a9b6c8" />
+      </button>
 
-      {!showLogin ? (
-        <div className="start-actions">
+      <div className="home-podium">
+        <div className="home-podium-head">
+          <div className="home-kicker">SEASON TOP 3</div>
           <button
             type="button"
-            className="btn btn-gold start-btn"
-            style={{ justifyContent: 'space-between' }}
+            className="home-see-all"
             onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'leaderboard')}
           >
-            <span style={{ textAlign: 'left' }}>
-              <span style={{ display: 'block', fontWeight: 700 }}>Leaderboard</span>
-              <span style={{ display: 'block', fontSize: '0.75rem', opacity: 0.85, fontWeight: 500 }}>
-                All details
-              </span>
-            </span>
-            <ArrowRight size={18} />
-          </button>
-          <button
-            type="button"
-            className="btn start-btn"
-            style={{ justifyContent: 'space-between' }}
-            onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'hall')}
-          >
-            <span style={{ textAlign: 'left' }}>
-              <span style={{ display: 'block', fontWeight: 700 }}>Hall of fame</span>
-              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                Past winners
-              </span>
-            </span>
-            <Trophy size={18} style={{ color: 'var(--gold-400)' }} />
-          </button>
-          <button
-            type="button"
-            className="btn start-btn"
-            style={{ justifyContent: 'space-between' }}
-            onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'timer')}
-          >
-            <span style={{ textAlign: 'left' }}>
-              <span style={{ display: 'block', fontWeight: 700 }}>Timer</span>
-              <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                Round clock
-              </span>
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              {waitingJudgeCount > 0 && (
-                <span
-                  className="tabular-nums"
-                  style={{
-                    background: 'var(--rose-400)',
-                    color: '#080b11',
-                    borderRadius: 999,
-                    padding: '2px 7px',
-                    fontSize: '0.75rem',
-                    fontWeight: 800,
-                  }}
-                >
-                  {waitingJudgeCount}
-                </span>
-              )}
-              <Clock size={18} style={{ color: 'var(--cyan-400)' }} />
-            </span>
-          </button>
-
-          {player ? (
-            <div
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '6px 12px',
-                borderRadius: 999,
-                background: 'var(--cyan-bg)',
-                border: '1px solid var(--cyan-border)',
-                color: 'var(--cyan-400)',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-              }}
-            >
-              <span>Hi, {player.name}</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setCurrentPlayerId(null);
-                  setPlayer(null);
-                }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--text-secondary)',
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                  fontSize: '0.78rem',
-                  padding: '2px 4px',
-                }}
-              >
-                Not me
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="start-admin-btn"
-              onClick={() => setShowIdentify(true)}
-            >
-              <User size={13} />
-              I&apos;m a player
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="start-admin-btn"
-            onClick={() => setShowLogin(true)}
-          >
-            <Lock size={13} />
-            {isAdmin ? 'Admin signed in' : 'Store admin access'}
+            See all
           </button>
         </div>
-      ) : (
-        <form className="start-actions" onSubmit={submitLogin}>
-          <label className="start-field-label" htmlFor="admin-email">
-            Admin email
-          </label>
-          <input
-            id="admin-email"
-            type="email"
-            inputMode="email"
-            autoComplete="username"
-            autoFocus
-            className="text-input start-field"
-            value={email}
-            onChange={(e) => {
-              setEmail(e.target.value);
-              setError(null);
-            }}
-          />
-          <label className="start-field-label" htmlFor="admin-password">
-            Password
-          </label>
-          <input
-            id="admin-password"
-            type="password"
-            autoComplete="current-password"
-            className="text-input start-field"
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              setError(null);
-            }}
-          />
-          {error && <div className="start-login-error">{error}</div>}
-          <button
-            type="submit"
-            className="btn btn-gold start-btn"
-            disabled={busy || !email.trim() || !password}
-          >
-            {busy ? 'Signing in…' : 'Sign In'}
-          </button>
-          <button
-            type="button"
-            className="start-admin-btn"
-            onClick={() => {
-              setShowLogin(false);
-              setEmail('');
-              setPassword('');
-              setError(null);
-            }}
-          >
-            Back to start
-          </button>
-        </form>
-      )}
-
-      <div className="start-footnote">
-        View-only for guests • Admin signs in to record events, players &amp; prizing
+        <div className="home-podium-row">
+          <div className="home-podium-col">
+            <div className="home-podium-nm" style={{ color: '#cbd5e1' }}>Player 2</div>
+            <div className="home-podium-pt">00 pts</div>
+            <div className="home-podium-bar home-podium-b2">2</div>
+          </div>
+          <div className="home-podium-col">
+            <div className="home-leader-tag">LEADER</div>
+            <div className="home-podium-nm" style={{ fontSize: 15, fontWeight: 700 }}>Player 1</div>
+            <div className="home-podium-pt">00 pts</div>
+            <div className="home-podium-bar home-podium-b1">1</div>
+          </div>
+          <div className="home-podium-col">
+            <div className="home-podium-nm" style={{ color: '#d99b66' }}>Player 3</div>
+            <div className="home-podium-pt">00 pts</div>
+            <div className="home-podium-bar home-podium-b3">3</div>
+          </div>
+        </div>
       </div>
 
-      {showIdentify && (
-        <PlayerIdentifyModal
-          duelists={duelists}
-          onClose={() => setShowIdentify(false)}
-          onIdentified={(d) => setPlayer(d)}
-        />
+      <div className="home-spacer" />
+
+      <button
+        type="button"
+        className="home-main-btn"
+        onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'leaderboard')}
+      >
+        <span>
+          <b>LEADERBOARD</b>
+          <small>{duelists.length} duelists · full standings</small>
+        </span>
+        <ArrowRight size={22} />
+      </button>
+
+      <div className="home-two">
+        <button
+          type="button"
+          className="home-sec-btn"
+          onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'hall')}
+        >
+          <Trophy size={22} color="#f6d365" />
+          <span>Hall of Fame</span>
+        </button>
+        <button
+          type="button"
+          className="home-sec-btn timer"
+          onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'timer')}
+        >
+          <Clock size={22} color="#38bdf8" />
+          <span>
+            <span>
+              Timer
+              {isAdmin && waitingJudgeCount > 0 ? ` (${waitingJudgeCount})` : ''}
+            </span>
+            <small>Round clock</small>
+          </span>
+        </button>
+      </div>
+
+      {showLogin && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 18,
+            zIndex: 50,
+          }}
+        >
+          <form
+            onSubmit={submitLogin}
+            style={{
+              background: '#101622',
+              border: '1px solid rgba(148,163,184,0.2)',
+              borderRadius: 16,
+              padding: 18,
+              width: '100%',
+              maxWidth: 360,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <h3 style={{ margin: 0, fontSize: 16 }}>Admin Sign In</h3>
+            <input
+              type="email"
+              placeholder="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className="input"
+            />
+            <input
+              type="password"
+              placeholder="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className="input"
+            />
+            {error && <div style={{ color: '#ef4444', fontSize: 12 }}>{error}</div>}
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setShowLogin(false)}
+              >
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-gold" disabled={busy}>
+                {busy ? 'Signing in...' : 'Sign in'}
+              </button>
+            </div>
+          </form>
+        </div>
       )}
-    </div>
+    </main>
   );
 }
