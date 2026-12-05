@@ -178,7 +178,7 @@ export async function uploadChampionPhoto(
 
 export async function uploadEventImage(blob: Blob): Promise<string> {
   const supabase = getClient();
-  const path = `next-event-${Date.now()}.jpg`;
+  const path = `events/${Date.now()}.jpg`;
   const { error } = await withTimeout(
     supabase.storage.from('event-images').upload(path, blob, {
       upsert: true,
@@ -189,4 +189,18 @@ export async function uploadEventImage(blob: Blob): Promise<string> {
   if (error) throw error;
   const { data } = supabase.storage.from('event-images').getPublicUrl(path);
   return `${data.publicUrl}?t=${Date.now()}`;
+}
+
+export async function deleteEventImageByUrl(url?: string): Promise<void> {
+  if (!url || !isCloudConfigured) return;
+  try {
+    const marker = '/event-images/';
+    const idx = url.indexOf(marker);
+    if (idx === -1) return;
+    const path = url.slice(idx + marker.length).split('?')[0];
+    if (!path) return;
+    await getClient().storage.from('event-images').remove([path]);
+  } catch {
+    // Ignore delete errors
+  }
 }

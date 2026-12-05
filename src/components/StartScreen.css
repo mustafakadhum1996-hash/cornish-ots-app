@@ -90,7 +90,7 @@
   background: #101622;
   border: 1px solid rgba(148, 163, 184, 0.16);
   border-radius: 16px;
-  padding: 14px 14px 12px;
+  padding: 14px;
 }
 
 .home-podium-head {
@@ -125,57 +125,79 @@
   flex: 1;
   text-align: center;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.home-podium-col.first {
+  flex: 1.15;
 }
 
 .home-podium-nm {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
+  height: 34px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
   text-overflow: ellipsis;
+  font-weight: 500;
+  line-height: 1.2;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 
-.home-podium-pt {
-  font-size: 12px;
+.home-podium-nm-inner {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+}
+
+.home-podium-pt-num {
+  font-weight: 700;
+  line-height: 1.1;
+  margin-top: 4px;
+}
+
+.home-podium-pts {
+  font-size: 10px;
   color: #a9b6c8;
   margin-bottom: 6px;
 }
 
 .home-podium-bar {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 800;
-  border-radius: 10px 10px 0 0;
+  border-radius: 12px;
 }
 
 .home-podium-b2 {
-  height: 48px;
-  background: linear-gradient(#2a3447, #1d273b);
-  font-size: 20px;
-  color: #cbd5e1;
+  height: 54px;
+  background: #aab6c8;
+  font-size: 22px;
+  color: #1b2433;
 }
 
 .home-podium-b1 {
-  height: 74px;
-  background: linear-gradient(#f6d365, #a8841f);
-  font-size: 26px;
+  height: 80px;
+  background: #e4b93f;
+  font-size: 28px;
   color: #2a1f00;
-  box-shadow: 0 0 28px -6px rgba(212, 175, 55, 0.55);
+  box-shadow: 0 0 28px -6px rgba(228, 185, 63, 0.6);
 }
 
 .home-podium-b3 {
-  height: 36px;
-  background: linear-gradient(#3a2c22, #241b15);
-  font-size: 18px;
-  color: #d99b66;
-}
-
-.home-leader-tag {
-  font-size: 11px;
-  color: #f6d365;
-  font-weight: 700;
-  letter-spacing: 0.1em;
+  height: 42px;
+  background: #c98a55;
+  font-size: 20px;
+  color: #2a1706;
 }
 
 .home-spacer {

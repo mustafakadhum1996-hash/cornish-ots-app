@@ -2,7 +2,7 @@ import { Share } from '@capacitor/share';
 import { ArrowLeft, Calendar, Edit2, ExternalLink, MapPin, Share2, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import type { NextEvent, NextEventStatus } from '../types';
-import { uploadEventImage } from '../utils/cloud';
+import { deleteEventImageByUrl, uploadEventImage } from '../utils/cloud';
 
 interface NextEventModalProps {
   mode: 'view' | 'edit';
@@ -89,8 +89,10 @@ export function NextEventModal({
   const [registerUrl, setRegisterUrl] = useState(event?.registerUrl ?? '');
   const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? '');
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [pendingPreview, setPendingPreview] = useState<string | null>(null);
+  const [imgError, setImgError] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (mode === 'view') {
@@ -115,32 +117,127 @@ export function NextEventModal({
       }
     };
 
+    const hasImage = Boolean(event.imageUrl) && !imgError;
+
     return (
       <div className="home-modal-backdrop">
-        <div className="home-modal-sheet">
-          <div className="home-modal-bar">
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
-              <ArrowLeft size={16} /> Back
-            </button>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleShare()}>
-                <Share2 size={16} /> Share
-              </button>
-              {isAdmin && (
-                <button type="button" className="btn btn-gold btn-sm" onClick={onSwitchToEdit}>
-                  <Edit2 size={15} /> Edit
+        <div
+          className="home-modal-sheet"
+          style={hasImage ? { padding: 0, overflow: 'hidden' } : undefined}
+        >
+          {hasImage ? (
+            <div style={{ position: 'relative', width: '100%', height: 160 }}>
+              <img
+                src={event.imageUrl}
+                alt={event.title}
+                onError={() => setImgError(true)}
+                style={{
+                  width: '100%',
+                  height: 160,
+                  objectFit: 'cover',
+                  display: 'block',
+                  borderRadius: '16px 16px 0 0',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  top: 'calc(10px + env(safe-area-inset-top, 0px))',
+                  left: 10,
+                  right: 10,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={onClose}
+                  style={{
+                    background: 'rgba(8,11,17,0.72)',
+                    color: '#FFFFFF',
+                    border: 'none',
+                    borderRadius: 999,
+                    padding: '6px 12px',
+                    fontSize: 13,
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <ArrowLeft size={15} /> Back
                 </button>
-              )}
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    onClick={() => void handleShare()}
+                    style={{
+                      background: 'rgba(8,11,17,0.72)',
+                      color: '#FFFFFF',
+                      border: 'none',
+                      borderRadius: 999,
+                      padding: '6px 12px',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Share2 size={15} /> Share
+                  </button>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={onSwitchToEdit}
+                      style={{
+                        background: '#E4B93F',
+                        color: '#2A1F00',
+                        border: 'none',
+                        borderRadius: 999,
+                        padding: '6px 12px',
+                        fontSize: 13,
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Edit2 size={14} /> Edit
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-
-          {event.imageUrl && (
-            <img
-              src={event.imageUrl}
-              alt={event.title}
-              style={{ width: '100%', maxHeight: 240, objectFit: 'cover', borderRadius: 12 }}
-            />
+          ) : (
+            <div className="home-modal-bar">
+              <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
+                <ArrowLeft size={16} /> Back
+              </button>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={() => void handleShare()}>
+                  <Share2 size={16} /> Share
+                </button>
+                {isAdmin && (
+                  <button type="button" className="btn btn-gold btn-sm" onClick={onSwitchToEdit}>
+                    <Edit2 size={15} /> Edit
+                  </button>
+                )}
+              </div>
+            </div>
           )}
+
+          <div
+            style={
+              hasImage
+                ? { padding: '14px 16px 16px', display: 'flex', flexDirection: 'column', gap: 10 }
+                : { display: 'flex', flexDirection: 'column', gap: 10 }
+            }
+          >
 
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
             <h2 style={{ margin: 0, fontSize: 20 }}>{event.title}</h2>
@@ -188,16 +285,16 @@ export function NextEventModal({
               Join <ExternalLink size={16} />
             </button>
           )}
+          </div>
         </div>
       </div>
     );
   }
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const saveForm = async (skipImage: boolean) => {
     if (busy) return;
     setError(null);
-    setNotice(null);
+    setUploadError(null);
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
@@ -221,14 +318,22 @@ export function NextEventModal({
     }
 
     setBusy(true);
-    let finalImageUrl = imageUrl.trim() || undefined;
-    if (pendingFile) {
+    let finalImageUrl = skipImage ? undefined : imageUrl.trim() || undefined;
+    if (!skipImage && pendingFile) {
       try {
         const blob = await resizeToJpegBlob(pendingFile, 800);
         finalImageUrl = await uploadEventImage(blob);
-      } catch {
-        setNotice('Image upload not ready yet');
+        if (event?.imageUrl && event.imageUrl !== finalImageUrl) {
+          void deleteEventImageByUrl(event.imageUrl);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err ?? 'Image upload failed');
+        setUploadError(msg);
+        setBusy(false);
+        return;
       }
+    } else if (!finalImageUrl && event?.imageUrl) {
+      void deleteEventImageByUrl(event.imageUrl);
     }
 
     onSave({
@@ -245,6 +350,11 @@ export function NextEventModal({
     });
     setBusy(false);
     onClose();
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    void saveForm(false);
   };
 
   return (
@@ -315,23 +425,48 @@ export function NextEventModal({
         <input
           type="file"
           accept="image/*"
-          onChange={(e) => setPendingFile(e.target.files?.[0] ?? null)}
+          onChange={(e) => {
+            const f = e.target.files?.[0] ?? null;
+            setPendingFile(f);
+            setUploadError(null);
+            setPendingPreview(f ? URL.createObjectURL(f) : null);
+          }}
         />
-        {(imageUrl || pendingFile) && (
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => {
-              setImageUrl('');
-              setPendingFile(null);
-            }}
-          >
-            Remove image
-          </button>
+        {(pendingPreview || imageUrl) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <img
+              src={pendingPreview || imageUrl}
+              alt="Preview"
+              style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 8 }}
+            />
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setImageUrl('');
+                setPendingFile(null);
+                setPendingPreview(null);
+                setUploadError(null);
+              }}
+            >
+              Remove image
+            </button>
+          </div>
+        )}
+        {uploadError && (
+          <div style={{ color: '#ef4444', fontSize: 12, display: 'flex', flexDirection: 'column', gap: 6 }}>
+            <span>{uploadError}</span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => void saveForm(true)}
+            >
+              Save without image
+            </button>
+          </div>
         )}
 
         {error && <div style={{ color: '#ef4444', fontSize: 13 }}>{error}</div>}
-        {notice && <div style={{ color: '#fbbf24', fontSize: 13 }}>{notice}</div>}
 
         <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', marginTop: 6 }}>
           <button
