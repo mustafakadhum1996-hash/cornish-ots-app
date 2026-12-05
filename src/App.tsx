@@ -23,6 +23,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DuelistProfileModal } from './components/DuelistProfileModal';
 import { FullScreenTimer } from './components/FullScreenTimer';
 import { initAdminPush, unregisterAdminPush } from './utils/adminPush';
+import { listenOpenTimer } from './utils/lockTimer';
 import { HallOfFameScreen } from './components/HallOfFameScreen';
 import { JudgeCallBanner } from './components/JudgeCallBanner';
 import { LeaderboardTable } from './components/LeaderboardTable';
@@ -363,6 +364,12 @@ export function App() {
     void unregisterAdminPush().finally(() => signOutAdmin());
     setRole('viewer');
   };
+
+  useEffect(() => {
+    return listenOpenTimer(() => {
+      setScreen('timer');
+    });
+  }, []);
 
   useEffect(() => {
     if (!canEdit || !isCloudConfigured) return;

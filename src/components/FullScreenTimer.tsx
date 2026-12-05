@@ -14,6 +14,12 @@ import {
   subscribePushDebug,
   type PushDebugState,
 } from '../utils/adminPush';
+import {
+  hideLockTimer,
+  isLockTimerAvailable,
+  requestAndShowLockTimer,
+  showLockTimer,
+} from '../utils/lockTimer';
 import { PlayerIdentifyModal } from './PlayerIdentifyModal';
 
 interface FullScreenTimerProps {
@@ -66,12 +72,38 @@ export function FullScreenTimer({
 }: FullScreenTimerProps) {
   const [pushDebug, setPushDebug] = useState<PushDebugState>(() => getPushDebugState());
   const [showPushDetails, setShowPushDetails] = useState(false);
+  const [lockTimerOn, setLockTimerOn] = useState(false);
+  const showLockBtn = isLockTimerAvailable();
+  const weekMatch = eventTitle.match(/(\d+)/);
+  const weekNum = weekMatch ? Number(weekMatch[1]) : 1;
 
   useEffect(() => {
     if (!canEdit) return;
     return subscribePushDebug(setPushDebug);
   }, [canEdit]);
+
   const timer = propTimer ?? DEFAULT_TIMER;
+
+  useEffect(() => {
+    if (!lockTimerOn) return;
+    const syncLockTimer = () => {
+      if (timer.status === 'running' && timer.endsAt) {
+        void showLockTimer({
+          endsAt: timer.endsAt,
+          week: weekNum,
+          round: timer.swissRound ?? 1,
+        });
+      } else {
+        void hideLockTimer();
+      }
+    };
+    syncLockTimer();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') syncLockTimer();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [lockTimerOn, timer.status, timer.endsAt, timer.swissRound, weekNum]);
   const [now, setNow] = useState(() => Date.now());
   const [player, setPlayer] = useState<Duelist | null>(() => getCurrentPlayer(duelists));
   const [showIdentify, setShowIdentify] = useState(false);
@@ -272,13 +304,16 @@ export function FullScreenTimer({
       remainingMs: undefined,
     });
 
-  const handleReset = () =>
+  const handleReset = () => {
+    setLockTimerOn(false);
+    void hideLockTimer();
     save({
       ...timer,
       status: 'idle',
       endsAt: undefined,
       remainingMs: undefined,
     });
+  };
 
   return (
     <div
@@ -477,6 +512,30 @@ export function FullScreenTimer({
             )}
           </div>
         )}
+      {showLockBtn && timer.status === 'running' && timer.endsAt && (
+        <div style={{ marginTop: 8, textAlign: 'center' }}>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => {
+              if (lockTimerOn) {
+                setLockTimerOn(false);
+                void hideLockTimer();
+              } else {
+                void requestAndShowLockTimer({
+                  endsAt: timer.endsAt!,
+                  week: weekNum,
+                  round: timer.swissRound ?? 1,
+                }).then((ok) => {
+                  if (ok) setLockTimerOn(true);
+                });
+              }
+            }}
+          >
+            {lockTimerOn ? 'Hide from lock screen' : 'Show on lock screen'}
+          </button>
+        </div>
+      )}
       </footer>
 
       {canEdit && pushDebug.permission !== 'unavailable' && (() => {
