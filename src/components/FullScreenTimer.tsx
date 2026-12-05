@@ -65,6 +65,7 @@ export function FullScreenTimer({
   onClearJudgeEvent,
 }: FullScreenTimerProps) {
   const [pushDebug, setPushDebug] = useState<PushDebugState>(() => getPushDebugState());
+  const [showPushDetails, setShowPushDetails] = useState(false);
 
   useEffect(() => {
     if (!canEdit) return;
@@ -478,45 +479,78 @@ export function FullScreenTimer({
         )}
       </footer>
 
-      {canEdit && pushDebug.permission !== 'unavailable' && (
-        <div
-          style={{
-            marginTop: 10,
-            textAlign: 'center',
-            fontSize: 12,
-            color: 'var(--text-muted, #9ca3af)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: 4,
-          }}
-        >
-          {pushDebug.save === 'ok' ? (
-            <span>Alerts: registered</span>
-          ) : (
-            <span>
-              Judge call alerts:{' '}
-              {pushDebug.permission === 'granted' ? 'On' : 'Off'}
-            </span>
-          )}
-          <span style={{ fontSize: 11, opacity: 0.85 }}>
-            perm: {pushDebug.permission} | ch: {pushDebug.channel} | reg:{' '}
-            {pushDebug.registration} | save: {pushDebug.save}
-          </span>
-          {pushDebug.permission !== 'granted' && (
-            <>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => void requestAndRegisterAdminPush()}
-              >
-                Enable
-              </button>
-              <span>Allow notifications and set battery to Unrestricted</span>
-            </>
-          )}
-        </div>
-      )}
+      {canEdit && pushDebug.permission !== 'unavailable' && (() => {
+        const allOk =
+          pushDebug.permission === 'granted' &&
+          pushDebug.channel === 'ok' &&
+          pushDebug.registration === 'ok' &&
+          pushDebug.save === 'ok';
+        const permFailed = pushDebug.permission !== 'granted';
+        const saveFailed = pushDebug.save !== 'pending' && pushDebug.save !== 'ok';
+        const setupFailed =
+          (pushDebug.channel !== 'pending' && pushDebug.channel !== 'ok') ||
+          (pushDebug.registration !== 'pending' && pushDebug.registration !== 'ok');
+        const techLine = `perm: ${pushDebug.permission} | ch: ${pushDebug.channel} | reg: ${pushDebug.registration} | save: ${pushDebug.save}`;
+
+        return (
+          <div
+            style={{
+              marginTop: 10,
+              textAlign: 'center',
+              fontSize: 12,
+              color: 'var(--text-muted, #9ca3af)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 4,
+            }}
+          >
+            {allOk ? (
+              <span>Judge call alerts: On</span>
+            ) : permFailed ? (
+              <>
+                <span>Judge call alerts: Off — Allow notifications for this app in phone settings</span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => void requestAndRegisterAdminPush()}
+                >
+                  Enable
+                </button>
+              </>
+            ) : saveFailed || setupFailed ? (
+              <>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span>
+                    Judge call alerts: Off —{' '}
+                    {saveFailed ? 'Could not save. Sign out and in again' : 'Alerts setup failed'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPushDetails((v) => !v)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      color: 'inherit',
+                      textDecoration: 'underline',
+                      cursor: 'pointer',
+                      fontSize: 11,
+                    }}
+                  >
+                    Details
+                  </button>
+                </div>
+                {showPushDetails && (
+                  <span style={{ fontSize: 11, opacity: 0.85 }}>{techLine}</span>
+                )}
+              </>
+            ) : (
+              <span>Judge call alerts: setting up...</span>
+            )}
+          </div>
+        );
+      })()}
 
       {canEdit && (acceptedCall || judgeLog.length > 0) && (
         <div
