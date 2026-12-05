@@ -1,6 +1,6 @@
 import { Share } from '@capacitor/share';
 import { ArrowLeft, Calendar, Edit2, ExternalLink, MapPin, Share2, Trash2 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { Component, useRef, useState, type ReactNode } from 'react';
 import type { ImageFocus, NextEvent, NextEventStatus } from '../types';
 import { deleteEventImageByUrl, uploadEventImage } from '../utils/cloud';
 import { DEFAULT_IMAGE_FOCUS, EventImageView } from './EventImageView';
@@ -71,7 +71,48 @@ async function resizeToJpegBlob(file: File, maxWidth = 1200): Promise<Blob> {
   }
 }
 
-export function NextEventModal({
+class EventErrorBoundary extends Component<
+  { onClose: () => void; children: ReactNode },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    console.error('Event modal render error:', error);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="home-modal-backdrop">
+          <div className="home-modal-sheet">
+            <div style={{ fontSize: 14, color: '#ef4444' }}>
+              Something went wrong. Your event was not changed.
+            </div>
+            <button type="button" className="btn btn-gold" onClick={this.props.onClose}>
+              Close
+            </button>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function NextEventModal(props: NextEventModalProps) {
+  return (
+    <EventErrorBoundary onClose={props.onClose}>
+      <NextEventModalInner {...props} />
+    </EventErrorBoundary>
+  );
+}
+
+function NextEventModalInner({
   mode,
   event,
   isAdmin,
@@ -92,7 +133,11 @@ export function NextEventModal({
   const [imageFocus, setImageFocus] = useState<ImageFocus>(
     () => event?.imageFocus ?? DEFAULT_IMAGE_FOCUS,
   );
+  const liveFocusRef = useRef<ImageFocus>(event?.imageFocus ?? DEFAULT_IMAGE_FOCUS);
+  const previewImgRef = useRef<HTMLImageElement | null>(null);
+  const rafRef = useRef<number | null>(null);
   const dragRef = useRef<{
+    pointerId: number;
     startX: number;
     startY: number;
     origX: number;
@@ -479,35 +524,71 @@ export function NextEventModal({
             <div
               style={{ touchAction: 'none', cursor: 'grab', userSelect: 'none' }}
               onPointerDown={(e) => {
-                e.currentTarget.setPointerCapture(e.pointerId);
+                e.preventDefault();
+                const cx = e.clientX;
+                const cy = e.clientY;
+                if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
+                try {
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                } catch {
+                  // Ignore if pointer capture is unsupported or inactive.
+                }
+                const cur = liveFocusRef.current;
                 dragRef.current = {
-                  startX: e.clientX,
-                  startY: e.clientY,
-                  origX: imageFocus.x,
-                  origY: imageFocus.y,
+                  pointerId: e.pointerId,
+                  startX: cx,
+                  startY: cy,
+                  origX: Number.isFinite(cur.x) ? cur.x : 50,
+                  origY: Number.isFinite(cur.y) ? cur.y : 50,
                 };
               }}
               onPointerMove={(e) => {
-                if (!dragRef.current) return;
+                const drag = dragRef.current;
+                if (!drag) return;
+                const cx = e.clientX;
+                const cy = e.clientY;
+                if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
                 const rect = e.currentTarget.getBoundingClientRect();
                 if (!rect.width || !rect.height) return;
-                const dx = ((e.clientX - dragRef.current.startX) / rect.width) * 100;
-                const dy = ((e.clientY - dragRef.current.startY) / rect.height) * 100;
+                const dx = ((cx - drag.startX) / rect.width) * 100;
+                const dy = ((cy - drag.startY) / rect.height) * 100;
+                if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
                 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
-                setImageFocus((prev) => ({
-                  ...prev,
-                  x: clamp(dragRef.current!.origX - dx),
-                  y: clamp(dragRef.current!.origY - dy),
-                }));
+                const nextX = clamp(drag.origX - dx);
+                const nextY = clamp(drag.origY - dy);
+                const zoom = Math.max(1, Math.min(2, liveFocusRef.current.zoom));
+                liveFocusRef.current = { x: nextX, y: nextY, zoom };
+                if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+                rafRef.current = requestAnimationFrame(() => {
+                  const img = previewImgRef.current;
+                  if (!img) return;
+                  img.style.objectPosition = `${nextX}% ${nextY}%`;
+                  img.style.transformOrigin = `${nextX}% ${nextY}%`;
+                });
               }}
-              onPointerUp={() => {
+              onPointerUp={(e) => {
+                if (!dragRef.current) return;
+                try {
+                  e.currentTarget.releasePointerCapture(dragRef.current.pointerId);
+                } catch {
+                  // Ignore if pointer is no longer active.
+                }
                 dragRef.current = null;
+                setImageFocus({ ...liveFocusRef.current });
               }}
               onPointerCancel={() => {
+                if (!dragRef.current) return;
                 dragRef.current = null;
+                setImageFocus({ ...liveFocusRef.current });
+              }}
+              onLostPointerCapture={() => {
+                if (!dragRef.current) return;
+                dragRef.current = null;
+                setImageFocus({ ...liveFocusRef.current });
               }}
             >
               <EventImageView
+                imgRef={previewImgRef}
                 src={pendingPreview || imageUrl}
                 alt="Adjust preview"
                 focus={imageFocus}
@@ -525,9 +606,11 @@ export function NextEventModal({
                 max="2"
                 step="0.05"
                 value={imageFocus.zoom}
-                onChange={(e) =>
-                  setImageFocus((prev) => ({ ...prev, zoom: Number(e.target.value) }))
-                }
+                onChange={(e) => {
+                  const z = Math.max(1, Math.min(2, Number(e.target.value) || 1));
+                  liveFocusRef.current = { ...liveFocusRef.current, zoom: z };
+                  setImageFocus((prev) => ({ ...prev, zoom: z }));
+                }}
                 style={{ flex: 1 }}
               />
               <span style={{ fontSize: 12, color: '#f1f5f9', minWidth: 38, textAlign: 'right' }}>

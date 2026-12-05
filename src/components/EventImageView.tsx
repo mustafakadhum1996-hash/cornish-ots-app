@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import type { ImageFocus } from '../types';
 
 export const DEFAULT_IMAGE_FOCUS: ImageFocus = { x: 50, y: 50, zoom: 1 };
@@ -7,6 +8,7 @@ interface EventImageViewProps {
   alt: string;
   focus?: ImageFocus;
   borderRadius?: string;
+  imgRef?: RefObject<HTMLImageElement | null>;
   onError?: () => void;
 }
 
@@ -15,6 +17,7 @@ export function EventImageView({
   alt,
   focus,
   borderRadius = '12px',
+  imgRef,
   onError,
 }: EventImageViewProps) {
   const x = focus?.x ?? 50;
@@ -32,6 +35,7 @@ export function EventImageView({
       }}
     >
       <img
+        ref={imgRef}
         src={src}
         alt={alt}
         draggable={false}
