@@ -24,6 +24,7 @@ function getClient(): SupabaseClient {
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: false,
+        storage: typeof window !== 'undefined' ? window.localStorage : undefined,
       },
     });
   }
@@ -55,27 +56,82 @@ export async function signOutAdmin(): Promise<void> {
   }
 }
 
-export async function fetchRemoteState(): Promise<StoreAppState | null> {
+export async function hasActiveAdminSession(): Promise<boolean> {
+  if (!isCloudConfigured) return false;
+  try {
+    const { data } = await getClient().auth.getSession();
+    return Boolean(data.session);
+  } catch {
+    return false;
+  }
+}
+
+export function subscribeAuthExpiry(onExpired: () => void): () => void {
+  if (!isCloudConfigured) return () => {};
+  const { data } = getClient().auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT' || (!session && event === 'TOKEN_REFRESHED')) {
+      onExpired();
+    }
+  });
+  return () => data.subscription.unsubscribe();
+}
+
+export async function fetchRemoteUpdatedAt(): Promise<string | null> {
   const { data, error } = await withTimeout(
-    getClient().from('store_state').select('state').eq('id', 1).maybeSingle(),
+    getClient().from('store_state').select('updated_at').eq('id', 1).maybeSingle(),
+  );
+  if (error) throw new Error(error.message);
+  return (data as { updated_at?: string } | null)?.updated_at ?? null;
+}
+
+export async function fetchRemoteState(): Promise<{
+  state: StoreAppState;
+  updatedAt: string | null;
+} | null> {
+  const { data, error } = await withTimeout(
+    getClient().from('store_state').select('state, updated_at').eq('id', 1).maybeSingle(),
   );
   if (error) throw new Error(error.message);
   if (!data) return null;
-  return normalizeStoreState((data as { state: unknown }).state);
+  const row = data as { state: unknown; updated_at?: string | null };
+  const normalized = normalizeStoreState(row.state);
+  if (!normalized) return null;
+  return { state: normalized, updatedAt: row.updated_at ?? null };
 }
 
-export async function pushRemoteState(state: StoreAppState): Promise<void> {
-  const { error } = await withTimeout(
+export async function pushRemoteState(
+  state: StoreAppState,
+  expectedUpdatedAt: string | null,
+): Promise<string> {
+  const nextUpdatedAt = new Date().toISOString();
+  if (expectedUpdatedAt) {
+    const { data, error } = await withTimeout(
+      getClient()
+        .from('store_state')
+        .update({ state, updated_at: nextUpdatedAt })
+        .eq('id', 1)
+        .eq('updated_at', expectedUpdatedAt)
+        .select('updated_at')
+        .maybeSingle(),
+    );
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('CONFLICT');
+    return (data as { updated_at: string }).updated_at;
+  }
+  const { data, error } = await withTimeout(
     getClient()
       .from('store_state')
-      .upsert({ id: 1, state, updated_at: new Date().toISOString() }),
+      .upsert({ id: 1, state, updated_at: nextUpdatedAt })
+      .select('updated_at')
+      .single(),
   );
   if (error) throw new Error(error.message);
+  return (data as { updated_at: string }).updated_at;
 }
 
 export function subscribeRemoteState(
-  onState: (state: StoreAppState) => void,
-  onStatus?: (status: 'live' | 'offline') => void,
+  onState: (state: StoreAppState, updatedAt: string | null) => void,
+  onStatus?: (status: 'live' | 'offline' | 'closed') => void,
 ): () => void {
   if (!isCloudConfigured) return () => {};
 
@@ -86,14 +142,14 @@ export function subscribeRemoteState(
       'postgres_changes',
       { event: '*', schema: 'public', table: 'store_state' },
       (payload) => {
-        const next = normalizeStoreState(
-          (payload.new as { state?: unknown } | null)?.state,
-        );
-        if (next) onState(next);
+        const row = payload.new as { state?: unknown; updated_at?: string | null } | null;
+        const next = normalizeStoreState(row?.state);
+        if (next) onState(next, row?.updated_at ?? null);
       },
     )
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') onStatus?.('live');
+      else if (status === 'CLOSED') onStatus?.('closed');
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onStatus?.('offline');
     });
 

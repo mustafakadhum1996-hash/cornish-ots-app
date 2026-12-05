@@ -5,6 +5,7 @@ import {
   CloudOff,
   Crown,
   Download,
+  RefreshCw,
   FileDown,
   FileUp,
   Home,
@@ -45,9 +46,12 @@ import {
 import type { Duelist, LeaderboardRow, Round, Season, StoreAppState } from './types';
 import {
   fetchRemoteState,
+  fetchRemoteUpdatedAt,
+  hasActiveAdminSession,
   isCloudConfigured,
   pushRemoteState,
   signOutAdmin,
+  subscribeAuthExpiry,
   subscribeRemoteState,
 } from './utils/cloud';
 import {
@@ -116,6 +120,10 @@ export function App() {
   const [tvMode, setTvMode] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const lastSyncedJsonRef = useRef<string | null>(null);
+  const lastUpdatedAtRef = useRef<string | null>(null);
+  const manualSignOutRef = useRef(false);
+  const [syncBanner, setSyncBanner] = useState<string | null>(null);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const remoteHydratedRef = useRef(!isCloudConfigured);
   const stateJsonRef = useRef('');
   const canEdit = role === 'admin';
@@ -128,35 +136,116 @@ export function App() {
   useEffect(() => {
     if (!isCloudConfigured) return;
     let cancelled = false;
+    let channelClosed = false;
+    let wasOffline = false;
 
-    const unsubscribe = subscribeRemoteState(
-      (remote) => {
-        const json = JSON.stringify(remote);
-        if (json === lastSyncedJsonRef.current || json === stateJsonRef.current) return;
-        lastSyncedJsonRef.current = json;
-        setState(remote);
-      },
-      (status) => setCloudStatus(status),
-    );
+    void hasActiveAdminSession().then((active) => {
+      if (!cancelled && active) setRole('admin');
+    });
 
-    fetchRemoteState()
-      .then((remote) => {
-        if (cancelled) return;
-        remoteHydratedRef.current = true;
-        if (remote) {
-          lastSyncedJsonRef.current = JSON.stringify(remote);
+    const applyRemote = (remote: { state: StoreAppState; updatedAt: string | null } | null) => {
+      if (cancelled) return;
+      remoteHydratedRef.current = true;
+      if (remote) {
+        lastUpdatedAtRef.current = remote.updatedAt;
+        lastSyncedJsonRef.current = JSON.stringify(remote.state);
+        setState(remote.state);
+      }
+      setLastRefreshedAt(new Date());
+      setCloudStatus('live');
+    };
+
+    const refreshNow = () =>
+      fetchRemoteState()
+        .then(applyRemote)
+        .catch(() => {
+          if (!cancelled) setCloudStatus('offline');
+        });
+
+    const createSub = () =>
+      subscribeRemoteState(
+        (remote, updatedAt) => {
+          lastUpdatedAtRef.current = updatedAt;
+          setLastRefreshedAt(new Date());
+          const json = JSON.stringify(remote);
+          if (json === lastSyncedJsonRef.current || json === stateJsonRef.current) return;
+          lastSyncedJsonRef.current = json;
           setState(remote);
-        }
-        setCloudStatus('live');
-      })
-      .catch(() => {
-        if (!cancelled) setCloudStatus('offline');
-      });
+        },
+        (status) => {
+          if (status === 'closed') {
+            channelClosed = true;
+            wasOffline = true;
+            setCloudStatus('offline');
+            return;
+          }
+          if (status === 'offline') {
+            wasOffline = true;
+            setCloudStatus('offline');
+            return;
+          }
+          if (status === 'live') {
+            setCloudStatus('live');
+            if (wasOffline) {
+              wasOffline = false;
+              void refreshNow();
+            }
+          }
+        },
+      );
+
+    let unsubscribe = createSub();
+    void refreshNow();
+
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (channelClosed) {
+        channelClosed = false;
+        unsubscribe();
+        unsubscribe = createSub();
+      }
+      void refreshNow();
+    };
+    const onOnline = () => void refreshNow();
+
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+
+    const pollId = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      void fetchRemoteUpdatedAt()
+        .then((remoteUpdatedAt) => {
+          if (remoteUpdatedAt && remoteUpdatedAt !== lastUpdatedAtRef.current) {
+            return refreshNow();
+          }
+        })
+        .catch(() => {});
+    }, 60_000);
 
     return () => {
       cancelled = true;
       unsubscribe();
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(pollId);
     };
+  }, []);
+
+  useEffect(() => {
+    if (!isCloudConfigured) return;
+    return subscribeAuthExpiry(() => {
+      if (manualSignOutRef.current) {
+        manualSignOutRef.current = false;
+        return;
+      }
+      setRole((prev) => {
+        if (prev === 'admin') {
+          setSyncBanner('Session expired - sign in again');
+          return 'viewer';
+        }
+        return prev;
+      });
+    });
   }, []);
 
   useEffect(() => {
@@ -165,12 +254,28 @@ export function App() {
     if (json === lastSyncedJsonRef.current) return;
 
     const timer = window.setTimeout(() => {
-      pushRemoteState(state)
-        .then(() => {
+      pushRemoteState(state, lastUpdatedAtRef.current)
+        .then((nextUpdatedAt) => {
+          lastUpdatedAtRef.current = nextUpdatedAt;
           lastSyncedJsonRef.current = json;
+          setLastRefreshedAt(new Date());
           setCloudStatus('live');
         })
-        .catch(() => setCloudStatus('offline'));
+        .catch((err: unknown) => {
+          if (err instanceof Error && err.message === 'CONFLICT') {
+            setSyncBanner('Data changed on another device - please retry');
+            void fetchRemoteState().then((remote) => {
+              if (remote) {
+                lastUpdatedAtRef.current = remote.updatedAt;
+                lastSyncedJsonRef.current = JSON.stringify(remote.state);
+                setState(remote.state);
+                setLastRefreshedAt(new Date());
+              }
+            });
+          } else {
+            setCloudStatus('offline');
+          }
+        });
     }, 800);
 
     return () => window.clearTimeout(timer);
@@ -361,6 +466,7 @@ export function App() {
   };
 
   const handleLock = () => {
+    manualSignOutRef.current = true;
     void unregisterAdminPush().finally(() => signOutAdmin());
     setRole('viewer');
   };
@@ -378,8 +484,10 @@ export function App() {
       setScreen('timer');
       void fetchRemoteState().then((remote) => {
         if (remote) {
-          lastSyncedJsonRef.current = JSON.stringify(remote);
-          setState(remote);
+          lastUpdatedAtRef.current = remote.updatedAt;
+          lastSyncedJsonRef.current = JSON.stringify(remote.state);
+          setState(remote.state);
+          setLastRefreshedAt(new Date());
         }
       });
       void fetchJudgeCalls().then(setJudgeCalls);
@@ -458,6 +566,29 @@ export function App() {
     return (
       <>
         {judgeBanner}
+      {syncBanner && (
+        <div
+          style={{
+            background: '#7f1d1d',
+            color: '#fecaca',
+            padding: '8px 14px',
+            fontSize: 13,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <span>{syncBanner}</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => setSyncBanner(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
         <StartScreen
           onEnter={handleEnter}
           isAdmin={role === 'admin'}
@@ -472,6 +603,29 @@ export function App() {
     return (
       <>
         {judgeBanner}
+      {syncBanner && (
+        <div
+          style={{
+            background: '#7f1d1d',
+            color: '#fecaca',
+            padding: '8px 14px',
+            fontSize: 13,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <span>{syncBanner}</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => setSyncBanner(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
         <HallOfFameScreen
           seasons={state.seasons}
           duelists={state.duelists}
@@ -522,6 +676,29 @@ export function App() {
     return (
       <>
         {judgeBanner}
+      {syncBanner && (
+        <div
+          style={{
+            background: '#7f1d1d',
+            color: '#fecaca',
+            padding: '8px 14px',
+            fontSize: 13,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <span>{syncBanner}</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => setSyncBanner(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
         <FullScreenTimer
           timer={state.timer}
           eventTitle={latestRound?.name ?? activeSeason.name}
@@ -549,6 +726,29 @@ export function App() {
   return (
     <div className={`app-shell ${tvMode ? 'tv-mode' : ''}`}>
       {judgeBanner}
+      {syncBanner && (
+        <div
+          style={{
+            background: '#7f1d1d',
+            color: '#fecaca',
+            padding: '8px 14px',
+            fontSize: 13,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+          }}
+        >
+          <span>{syncBanner}</span>
+          <button
+            type="button"
+            className="btn btn-sm btn-ghost"
+            onClick={() => setSyncBanner(null)}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
       <header className="top-header">
         <div className="brand-group">
           <div className="brand-emblem desktop-only">
@@ -588,6 +788,36 @@ export function App() {
                       ? 'SYNCING'
                       : 'OFFLINE'}
                 </span>
+              )}
+              {isCloudConfigured && lastRefreshedAt && (
+                <span className="desktop-only" style={{ fontSize: 11, opacity: 0.75 }}>
+                  Updated {String(lastRefreshedAt.getHours()).padStart(2, '0')}:
+                  {String(lastRefreshedAt.getMinutes()).padStart(2, '0')}
+                </span>
+              )}
+              {isCloudConfigured && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  aria-label="Refresh"
+                  title="Refresh"
+                  onClick={() => {
+                    void fetchRemoteState()
+                      .then((remote) => {
+                        if (remote) {
+                          lastUpdatedAtRef.current = remote.updatedAt;
+                          lastSyncedJsonRef.current = JSON.stringify(remote.state);
+                          setState(remote.state);
+                        }
+                        setLastRefreshedAt(new Date());
+                        setCloudStatus('live');
+                      })
+                      .catch(() => setCloudStatus('offline'));
+                  }}
+                  style={{ padding: '4px 6px' }}
+                >
+                  <RefreshCw size={14} />
+                </button>
               )}
             </h1>
             <p className="brand-subtitle desktop-only">
