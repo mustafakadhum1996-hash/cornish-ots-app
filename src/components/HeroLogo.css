@@ -133,3 +133,8 @@
 .hero-logo-paused .hero-logo-spark {
   animation-play-state: paused !important;
 }
+
+.hero-logo-lite .hero-logo-beam.glow,
+.hero-logo-lite .hero-logo-beam.sweep {
+  filter: none;
+}

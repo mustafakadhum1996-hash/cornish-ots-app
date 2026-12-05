@@ -805,9 +805,10 @@ export function App() {
                 </span>
               )}
               {isCloudConfigured && lastRefreshedAt && (
-                <span className="desktop-only" style={{ fontSize: 11, opacity: 0.75 }}>
+                <span className="desktop-only" style={{ fontSize: 11, opacity: 0.85 }}>
                   Updated {String(lastRefreshedAt.getHours()).padStart(2, '0')}:
                   {String(lastRefreshedAt.getMinutes()).padStart(2, '0')}
+                  {cloudStatus === 'offline' ? ' · Offline' : ''}
                 </span>
               )}
               {isCloudConfigured && (

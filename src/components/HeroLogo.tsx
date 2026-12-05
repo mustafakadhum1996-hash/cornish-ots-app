@@ -19,6 +19,12 @@ export function HeroLogo() {
   const [paused, setPaused] = useState(
     () => typeof document !== 'undefined' && document.visibilityState === 'hidden',
   );
+  const isWeakDevice =
+    typeof navigator !== 'undefined' &&
+    ((navigator.hardwareConcurrency != null && navigator.hardwareConcurrency <= 4) ||
+      ((navigator as { deviceMemory?: number }).deviceMemory != null &&
+        (navigator as { deviceMemory?: number }).deviceMemory! <= 2));
+  const sparks = isWeakDevice ? SPARKS.slice(0, 4) : SPARKS;
 
   useEffect(() => {
     const onVisibility = () => {
@@ -29,14 +35,18 @@ export function HeroLogo() {
   }, []);
 
   return (
-    <div className={`hero-logo-wrap${paused ? ' hero-logo-paused' : ''}`}>
+    <div
+      className={`hero-logo-wrap${paused ? ' hero-logo-paused' : ''}${
+        isWeakDevice ? ' hero-logo-lite' : ''
+      }`}
+    >
       <div className="hero-logo-stage">
         <div className="hero-logo-inner">
           <img src={logoImg} alt="Cornish Store" />
           <div className="hero-logo-eye" />
           <div className="hero-logo-beam glow" />
           <div className="hero-logo-beam sweep" />
-          {SPARKS.map((s, idx) => (
+          {sparks.map((s, idx) => (
             <span
               key={idx}
               className="hero-logo-spark"
