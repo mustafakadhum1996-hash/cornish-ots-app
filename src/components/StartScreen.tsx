@@ -1,6 +1,6 @@
 import { ArrowRight, Clock, Lock, ShieldCheck, Trophy, User } from 'lucide-react';
 import { useState } from 'react';
-import logo from '../assets/cornish-logo.jpg';
+import { HeroLogo } from './HeroLogo';
 import type { Duelist } from '../types';
 import { signInAdmin } from '../utils/cloud';
 import { getCurrentPlayer, setCurrentPlayerId } from '../utils/playerIdentity';
@@ -54,12 +54,7 @@ export function StartScreen({
 
   return (
     <div className="start-screen">
-      <img
-        src={logo}
-        alt="Cornish Store"
-        className="start-logo"
-        draggable={false}
-      />
+      <HeroLogo />
 
       <div className="start-kicker">
         <ShieldCheck size={14} />
