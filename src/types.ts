@@ -160,6 +160,12 @@ export interface DeckMetaStat {
 
 export type NextEventStatus = 'open' | 'full' | 'cancelled' | 'postponed';
 
+export interface ImageFocus {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 export interface NextEvent {
   title: string;
   startsAt: string;
@@ -167,6 +173,7 @@ export interface NextEvent {
   entryFee?: string;
   prizes?: string;
   imageUrl?: string;
+  imageFocus?: ImageFocus;
   registerUrl?: string;
   notes?: string;
   status: NextEventStatus;

@@ -1,8 +1,9 @@
 import { Share } from '@capacitor/share';
 import { ArrowLeft, Calendar, Edit2, ExternalLink, MapPin, Share2, Trash2 } from 'lucide-react';
-import { useState } from 'react';
-import type { NextEvent, NextEventStatus } from '../types';
+import { useRef, useState } from 'react';
+import type { ImageFocus, NextEvent, NextEventStatus } from '../types';
 import { deleteEventImageByUrl, uploadEventImage } from '../utils/cloud';
+import { DEFAULT_IMAGE_FOCUS, EventImageView } from './EventImageView';
 
 interface NextEventModalProps {
   mode: 'view' | 'edit';
@@ -40,7 +41,7 @@ export function formatEventDateTime(iso: string): string {
   });
 }
 
-async function resizeToJpegBlob(file: File, maxWidth = 800): Promise<Blob> {
+async function resizeToJpegBlob(file: File, maxWidth = 1200): Promise<Blob> {
   const url = URL.createObjectURL(file);
   try {
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -62,7 +63,7 @@ async function resizeToJpegBlob(file: File, maxWidth = 800): Promise<Blob> {
       canvas.toBlob(
         (b) => (b ? resolve(b) : reject(new Error('Encoding failed'))),
         'image/jpeg',
-        0.8,
+        0.82,
       );
     });
   } finally {
@@ -88,6 +89,15 @@ export function NextEventModal({
   const [status, setStatus] = useState<NextEventStatus>(event?.status ?? 'open');
   const [registerUrl, setRegisterUrl] = useState(event?.registerUrl ?? '');
   const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? '');
+  const [imageFocus, setImageFocus] = useState<ImageFocus>(
+    () => event?.imageFocus ?? DEFAULT_IMAGE_FOCUS,
+  );
+  const dragRef = useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [pendingPreview, setPendingPreview] = useState<string | null>(null);
   const [imgError, setImgError] = useState(false);
@@ -126,18 +136,13 @@ export function NextEventModal({
           style={hasImage ? { padding: 0, overflow: 'hidden' } : undefined}
         >
           {hasImage ? (
-            <div style={{ position: 'relative', width: '100%', height: 160 }}>
-              <img
-                src={event.imageUrl}
+            <div style={{ position: 'relative', width: '100%' }}>
+              <EventImageView
+                src={event.imageUrl!}
                 alt={event.title}
+                focus={event.imageFocus}
+                borderRadius="16px 16px 0 0"
                 onError={() => setImgError(true)}
-                style={{
-                  width: '100%',
-                  height: 160,
-                  objectFit: 'cover',
-                  display: 'block',
-                  borderRadius: '16px 16px 0 0',
-                }}
               />
               <div
                 style={{
@@ -321,7 +326,7 @@ export function NextEventModal({
     let finalImageUrl = skipImage ? undefined : imageUrl.trim() || undefined;
     if (!skipImage && pendingFile) {
       try {
-        const blob = await resizeToJpegBlob(pendingFile, 800);
+        const blob = await resizeToJpegBlob(pendingFile, 1200);
         finalImageUrl = await uploadEventImage(blob);
         if (event?.imageUrl && event.imageUrl !== finalImageUrl) {
           void deleteEventImageByUrl(event.imageUrl);
@@ -347,6 +352,7 @@ export function NextEventModal({
       status,
       registerUrl: trimmedUrl || undefined,
       imageUrl: finalImageUrl,
+      imageFocus: finalImageUrl ? imageFocus : undefined,
     });
     setBusy(false);
     onClose();
@@ -430,27 +436,104 @@ export function NextEventModal({
             setPendingFile(f);
             setUploadError(null);
             setPendingPreview(f ? URL.createObjectURL(f) : null);
+            if (f) setImageFocus(DEFAULT_IMAGE_FOCUS);
           }}
         />
         {(pendingPreview || imageUrl) && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img
-              src={pendingPreview || imageUrl}
-              alt="Preview"
-              style={{ width: 72, height: 48, objectFit: 'cover', borderRadius: 8 }}
-            />
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => {
-                setImageUrl('');
-                setPendingFile(null);
-                setPendingPreview(null);
-                setUploadError(null);
+          <div
+            style={{
+              background: '#080b11',
+              border: '1px solid rgba(148,163,184,0.2)',
+              borderRadius: 12,
+              padding: 10,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#f1f5f9' }}>Adjust photo</span>
+              <div style={{ display: 'flex', gap: 6 }}>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setImageFocus(DEFAULT_IMAGE_FOCUS)}
+                >
+                  Reset
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => {
+                    setImageUrl('');
+                    setPendingFile(null);
+                    setPendingPreview(null);
+                    setUploadError(null);
+                    setImageFocus(DEFAULT_IMAGE_FOCUS);
+                  }}
+                >
+                  Remove image
+                </button>
+              </div>
+            </div>
+            <div
+              style={{ touchAction: 'none', cursor: 'grab', userSelect: 'none' }}
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                dragRef.current = {
+                  startX: e.clientX,
+                  startY: e.clientY,
+                  origX: imageFocus.x,
+                  origY: imageFocus.y,
+                };
+              }}
+              onPointerMove={(e) => {
+                if (!dragRef.current) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const dx = ((e.clientX - dragRef.current.startX) / rect.width) * 100;
+                const dy = ((e.clientY - dragRef.current.startY) / rect.height) * 100;
+                const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
+                setImageFocus((prev) => ({
+                  ...prev,
+                  x: clamp(dragRef.current!.origX - dx),
+                  y: clamp(dragRef.current!.origY - dy),
+                }));
+              }}
+              onPointerUp={() => {
+                dragRef.current = null;
+              }}
+              onPointerCancel={() => {
+                dragRef.current = null;
               }}
             >
-              Remove image
-            </button>
+              <EventImageView
+                src={pendingPreview || imageUrl}
+                alt="Adjust preview"
+                focus={imageFocus}
+                borderRadius="10px"
+              />
+            </div>
+            <span style={{ fontSize: 11, color: '#a9b6c8' }}>
+              Drag the photo to choose what is visible
+            </span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ fontSize: 12, color: '#a9b6c8' }}>Zoom</span>
+              <input
+                type="range"
+                min="1"
+                max="2"
+                step="0.05"
+                value={imageFocus.zoom}
+                onChange={(e) =>
+                  setImageFocus((prev) => ({ ...prev, zoom: Number(e.target.value) }))
+                }
+                style={{ flex: 1 }}
+              />
+              <span style={{ fontSize: 12, color: '#f1f5f9', minWidth: 38, textAlign: 'right' }}>
+                {imageFocus.zoom.toFixed(2)}x
+              </span>
+            </div>
           </div>
         )}
         {uploadError && (
