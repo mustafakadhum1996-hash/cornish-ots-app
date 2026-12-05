@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "285785178413",
+    "project_id": "cornish-ots",
+    "storage_bucket": "cornish-ots.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:285785178413:android:522326705f4025812d13a4",
+        "android_client_info": {
+          "package_name": "com.cornishstore.ots"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB2Sc2A-_AGTBo8HF-VXDV1_6Je9R45Ngg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
