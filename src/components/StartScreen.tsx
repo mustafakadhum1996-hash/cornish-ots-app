@@ -1,8 +1,9 @@
-import { ArrowRight, Calendar, ChevronRight, Clock, Trophy, User } from 'lucide-react';
+import { ArrowRight, Calendar, ChevronRight, Clock, Edit2, Trophy, User } from 'lucide-react';
 import { useState } from 'react';
 import { HeroLogo } from './HeroLogo';
+import { formatEventDateTime, NextEventModal } from './NextEventModal';
 import './StartScreen.css';
-import type { Duelist } from '../types';
+import type { Duelist, LeaderboardRow, NextEvent } from '../types';
 import { signInAdmin } from '../utils/cloud';
 
 export type AppRole = 'admin' | 'viewer';
@@ -12,6 +13,9 @@ interface StartScreenProps {
   onEnter: (role: AppRole, target?: Exclude<TopScreen, 'start'>) => void;
   isAdmin?: boolean;
   duelists?: Duelist[];
+  leaderboard?: LeaderboardRow[];
+  nextEvent?: NextEvent | null;
+  onUpdateNextEvent?: (next: NextEvent | null) => void;
   waitingJudgeCount?: number;
 }
 
@@ -19,9 +23,13 @@ export function StartScreen({
   onEnter,
   isAdmin = false,
   duelists = [],
+  leaderboard = [],
+  nextEvent,
+  onUpdateNextEvent,
   waitingJudgeCount = 0,
 }: StartScreenProps) {
   const [showLogin, setShowLogin] = useState(false);
+  const [eventModal, setEventModal] = useState<'view' | 'edit' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -47,6 +55,15 @@ export function StartScreen({
     }
   };
 
+  const activeDuelistCount = duelists.length;
+  const hasPodium = leaderboard.length >= 3 && leaderboard.some((r) => r.roundsPlayed > 0);
+  const isEventVisible = Boolean(
+    nextEvent &&
+      nextEvent.title &&
+      nextEvent.startsAt &&
+      Date.now() - new Date(nextEvent.startsAt).getTime() <= 3 * 60 * 60 * 1000,
+  );
+
   return (
     <main className="home-shell">
       <div className="home-topbar">
@@ -62,21 +79,83 @@ export function StartScreen({
 
       <HeroLogo />
 
-      <button
-        type="button"
-        className="home-event"
-        onClick={() => {}}
-      >
-        <div className="home-event-ico">
-          <Calendar size={22} />
+      {isEventVisible && nextEvent ? (
+        <div className="home-event" style={{ paddingRight: isAdmin ? 44 : 16 }}>
+          <button
+            type="button"
+            onClick={() => setEventModal('view')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              flex: 1,
+              minWidth: 0,
+              background: 'none',
+              border: 'none',
+              padding: 0,
+              color: 'inherit',
+              textAlign: 'left',
+              cursor: 'pointer',
+            }}
+          >
+            <div className="home-event-ico">
+              <Calendar size={22} />
+            </div>
+            <div className="home-event-txt">
+              <div className="home-kicker">NEXT EVENT</div>
+              <div className="home-event-title">{nextEvent.title}</div>
+              <div className="home-event-meta">
+                {formatEventDateTime(nextEvent.startsAt)}
+                {nextEvent.location ? ` · ${nextEvent.location}` : ''}
+              </div>
+            </div>
+            {!isAdmin && <ChevronRight size={18} color="#a9b6c8" />}
+          </button>
+          {isAdmin && (
+            <button
+              type="button"
+              aria-label="Edit next event"
+              onClick={() => setEventModal('edit')}
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: 10,
+                width: 36,
+                height: 36,
+                borderRadius: 10,
+                background: 'rgba(56,189,248,0.12)',
+                border: 'none',
+                color: '#38bdf8',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <Edit2 size={15} />
+            </button>
+          )}
         </div>
-        <div className="home-event-txt">
-          <div className="home-kicker">NEXT EVENT</div>
-          <div className="home-event-title">[EVENT NAME]</div>
-          <div className="home-event-meta">[DAY · TIME] · [LOCATION]</div>
+      ) : (
+        <div
+          className="home-event"
+          style={{ cursor: isAdmin ? 'pointer' : 'default', opacity: 0.85 }}
+          onClick={() => {
+            if (isAdmin) setEventModal('edit');
+          }}
+        >
+          <div className="home-event-ico">
+            <Calendar size={22} />
+          </div>
+          <div className="home-event-txt">
+            <div className="home-kicker">NEXT EVENT</div>
+            <div className="home-event-title" style={{ fontSize: 14, color: '#a9b6c8' }}>
+              No event scheduled yet
+            </div>
+          </div>
+          {isAdmin && <Edit2 size={16} color="#38bdf8" />}
         </div>
-        <ChevronRight size={18} color="#a9b6c8" />
-      </button>
+      )}
 
       <div className="home-podium">
         <div className="home-podium-head">
@@ -89,24 +168,36 @@ export function StartScreen({
             See all
           </button>
         </div>
-        <div className="home-podium-row">
-          <div className="home-podium-col">
-            <div className="home-podium-nm" style={{ color: '#cbd5e1' }}>Player 2</div>
-            <div className="home-podium-pt">00 pts</div>
-            <div className="home-podium-bar home-podium-b2">2</div>
+        {hasPodium ? (
+          <div className="home-podium-row">
+            <div className="home-podium-col">
+              <div className="home-podium-nm" style={{ color: '#cbd5e1' }}>
+                {leaderboard[1].duelist.name}
+              </div>
+              <div className="home-podium-pt">{leaderboard[1].totalPoints} pts</div>
+              <div className="home-podium-bar home-podium-b2">2</div>
+            </div>
+            <div className="home-podium-col">
+              <div className="home-leader-tag">LEADER</div>
+              <div className="home-podium-nm" style={{ fontSize: 15, fontWeight: 700 }}>
+                {leaderboard[0].duelist.name}
+              </div>
+              <div className="home-podium-pt">{leaderboard[0].totalPoints} pts</div>
+              <div className="home-podium-bar home-podium-b1">1</div>
+            </div>
+            <div className="home-podium-col">
+              <div className="home-podium-nm" style={{ color: '#d99b66' }}>
+                {leaderboard[2].duelist.name}
+              </div>
+              <div className="home-podium-pt">{leaderboard[2].totalPoints} pts</div>
+              <div className="home-podium-bar home-podium-b3">3</div>
+            </div>
           </div>
-          <div className="home-podium-col">
-            <div className="home-leader-tag">LEADER</div>
-            <div className="home-podium-nm" style={{ fontSize: 15, fontWeight: 700 }}>Player 1</div>
-            <div className="home-podium-pt">00 pts</div>
-            <div className="home-podium-bar home-podium-b1">1</div>
+        ) : (
+          <div style={{ textAlign: 'center', padding: '14px 0', color: '#a9b6c8', fontSize: 13 }}>
+            No results yet
           </div>
-          <div className="home-podium-col">
-            <div className="home-podium-nm" style={{ color: '#d99b66' }}>Player 3</div>
-            <div className="home-podium-pt">00 pts</div>
-            <div className="home-podium-bar home-podium-b3">3</div>
-          </div>
-        </div>
+        )}
       </div>
 
       <div className="home-spacer" />
@@ -118,7 +209,7 @@ export function StartScreen({
       >
         <span>
           <b>LEADERBOARD</b>
-          <small>{duelists.length} duelists · full standings</small>
+          <small>{activeDuelistCount} duelists · full standings</small>
         </span>
         <ArrowRight size={22} />
       </button>
@@ -207,6 +298,16 @@ export function StartScreen({
             </div>
           </form>
         </div>
+      )}
+      {eventModal && (
+        <NextEventModal
+          mode={eventModal}
+          event={nextEvent}
+          isAdmin={isAdmin}
+          onClose={() => setEventModal(null)}
+          onSwitchToEdit={() => setEventModal('edit')}
+          onSave={(next) => onUpdateNextEvent?.(next)}
+        />
       )}
     </main>
   );

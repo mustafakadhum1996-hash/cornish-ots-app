@@ -593,6 +593,14 @@ export function App() {
           onEnter={handleEnter}
           isAdmin={role === 'admin'}
           duelists={state.duelists}
+          leaderboard={leaderboard}
+          nextEvent={state.nextEvent}
+          onUpdateNextEvent={(nextEvent) =>
+            setState((prev) => ({
+              ...prev,
+              nextEvent,
+            }))
+          }
           waitingJudgeCount={canEdit ? waitingJudgeCalls.length : 0}
         />
       </>

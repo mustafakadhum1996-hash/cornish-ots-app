@@ -158,10 +158,26 @@ export interface DeckMetaStat {
   topPlacements: number;
 }
 
+export type NextEventStatus = 'open' | 'full' | 'cancelled' | 'postponed';
+
+export interface NextEvent {
+  title: string;
+  startsAt: string;
+  location?: string;
+  entryFee?: string;
+  prizes?: string;
+  imageUrl?: string;
+  registerUrl?: string;
+  notes?: string;
+  status: NextEventStatus;
+  spots?: number;
+}
+
 export interface StoreAppState {
   storeName: string;
   seasons: Season[];
   duelists: Duelist[];
   activeSeasonId: string;
   timer?: EventTimer;
+  nextEvent?: NextEvent | null;
 }

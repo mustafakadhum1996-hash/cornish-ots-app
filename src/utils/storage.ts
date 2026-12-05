@@ -44,6 +44,7 @@ export function normalizeStoreState(value: unknown): StoreAppState | null {
           ? 'Cornish Store OTS'
           : s.storeName,
     })),
+    nextEvent: parsed.nextEvent ?? undefined,
   };
 }
 

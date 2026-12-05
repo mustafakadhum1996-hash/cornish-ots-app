@@ -175,3 +175,18 @@ export async function uploadChampionPhoto(
   const { data } = supabase.storage.from('champions').getPublicUrl(path);
   return `${data.publicUrl}?t=${Date.now()}`;
 }
+
+export async function uploadEventImage(blob: Blob): Promise<string> {
+  const supabase = getClient();
+  const path = `next-event-${Date.now()}.jpg`;
+  const { error } = await withTimeout(
+    supabase.storage.from('event-images').upload(path, blob, {
+      upsert: true,
+      contentType: 'image/jpeg',
+    }),
+    15000,
+  );
+  if (error) throw error;
+  const { data } = supabase.storage.from('event-images').getPublicUrl(path);
+  return `${data.publicUrl}?t=${Date.now()}`;
+}
