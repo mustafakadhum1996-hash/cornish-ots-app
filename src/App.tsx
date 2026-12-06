@@ -449,7 +449,10 @@ export function App() {
   };
 
   useEffect(() => {
-    const onPopState = () => setScreen('start');
+    const onPopState = () => {
+      setMainTab('home');
+      setScreen('start');
+    };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -1042,7 +1045,10 @@ export function App() {
           <button
             type="button"
             className="btn"
-            onClick={() => setScreen('start')}
+            onClick={() => {
+              setMainTab('home');
+              setScreen('start');
+            }}
             title="Return to Start screen"
           >
             <Home size={15} />

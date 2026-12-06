@@ -1,4 +1,4 @@
-import { BellRing, Home, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react';
+import { ArrowLeft, BellRing, Minus, Pause, Play, Plus, RotateCcw, SkipForward } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Duelist, EventTimer } from '../types';
 import {
@@ -330,8 +330,8 @@ export function FullScreenTimer({
     >
       <header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
         <button type="button" className="btn" onClick={onHome}>
-          <Home size={16} />
-          Home
+          <ArrowLeft size={16} />
+          Back
         </button>
         <div
           style={{
