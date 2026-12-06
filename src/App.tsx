@@ -26,6 +26,7 @@ import { BottomNav, type MainTab } from './components/BottomNav';
 import { FullScreenTimer } from './components/FullScreenTimer';
 import { HeadToHeadScreen } from './components/HeadToHeadScreen';
 import { ProfileTab } from './components/ProfileTab';
+import { StoreTab } from './components/StoreTab';
 import { initAdminPush, unregisterAdminPush } from './utils/adminPush';
 import { listenOpenTimer } from './utils/lockTimer';
 import { HallOfFameScreen } from './components/HallOfFameScreen';
@@ -88,6 +89,7 @@ export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('home');
   const [leaderboardSubTab, setLeaderboardSubTab] = useState<'season' | 'hall'>('season');
   const [homeOverlayOpen, setHomeOverlayOpen] = useState(false);
+  const [storeFormOpen, setStoreFormOpen] = useState(false);
   const [h2hPlayer, setH2hPlayer] = useState<Duelist | null>(null);
   const [screen, setScreen] = useState<TopScreen>('start');
   const [cloudStatus, setCloudStatus] = useState<'connecting' | 'live' | 'offline'>(
@@ -622,38 +624,16 @@ export function App() {
     return (
       <>
         {judgeBanner}
-        <div
-          style={{
-            minHeight: '100dvh',
-            background: '#080B11',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '24px 18px 80px',
-          }}
-        >
-          <div
-            style={{
-              background: '#0F1624',
-              border: '1px solid #1D3347',
-              borderRadius: 16,
-              padding: '24px 28px',
-              textAlign: 'center',
-              width: '100%',
-              maxWidth: 340,
+        <StoreTab isAdmin={canEdit} onFormOpenChange={setStoreFormOpen} />
+        {!storeFormOpen && (
+          <BottomNav
+            active={mainTab}
+            onChange={(t) => {
+              setMainTab(t);
+              setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
             }}
-          >
-            <h2 style={{ margin: '0 0 6px', fontSize: 18, color: '#f1f5f9' }}>Store</h2>
-            <p style={{ margin: 0, fontSize: 14, color: '#A7ADBA' }}>Coming soon</p>
-          </div>
-        </div>
-        <BottomNav
-          active={mainTab}
-          onChange={(t) => {
-            setMainTab(t);
-            setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
-          }}
-        />
+          />
+        )}
       </>
     );
   }
