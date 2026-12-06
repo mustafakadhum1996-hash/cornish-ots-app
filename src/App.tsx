@@ -758,7 +758,10 @@ export function App() {
           seasons={state.seasons}
           duelists={state.duelists}
           canEdit={canEdit}
-          onHome={() => setScreen('start')}
+          onHome={() => {
+            setMainTab('home');
+            setScreen('start');
+          }}
           onUpdateSeasonPhoto={(seasonId, photoUrl) =>
             setState((prev) => ({
               ...prev,
@@ -804,49 +807,6 @@ export function App() {
     return (
       <>
         {judgeBanner}
-      <div
-        style={{
-          margin: '8px 16px',
-          height: 40,
-          background: '#101622',
-          borderRadius: 999,
-          padding: 3,
-          display: 'flex',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setLeaderboardSubTab('season')}
-          style={{
-            flex: 1,
-            border: 'none',
-            borderRadius: 999,
-            background: '#E0B84C',
-            color: '#080B11',
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          Season
-        </button>
-        <button
-          type="button"
-          onClick={() => setLeaderboardSubTab('hall')}
-          style={{
-            flex: 1,
-            border: 'none',
-            borderRadius: 999,
-            background: 'transparent',
-            color: '#A7ADBA',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Hall of Fame
-        </button>
-      </div>
       {syncBanner && (
         <div
           style={{
@@ -877,7 +837,10 @@ export function App() {
           duelists={state.duelists}
           judgeCalls={judgeCalls}
           judgeLog={judgeLog}
-          onHome={() => setScreen('start')}
+          onHome={() => {
+            setMainTab('home');
+            setScreen('start');
+          }}
           onUpdateTimer={(nextTimer) =>
             setState((prev) => ({
               ...prev,

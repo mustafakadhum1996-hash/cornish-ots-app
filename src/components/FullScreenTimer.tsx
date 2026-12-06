@@ -324,7 +324,7 @@ export function FullScreenTimer({
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
-        padding: '16px 18px 28px',
+        padding: '16px 18px calc(80px + env(safe-area-inset-bottom, 0px))',
         background: 'var(--bg-obsidian)',
       }}
     >
