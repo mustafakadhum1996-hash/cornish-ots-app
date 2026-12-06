@@ -1,5 +1,6 @@
 import { Edit2, Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ReserveSheet } from './ReserveSheet';
 import {
   deleteStoreItem,
   deleteStoreItemImageByUrl,
@@ -107,6 +108,7 @@ export function StoreTab({ isAdmin, onFormOpenChange }: StoreTabProps) {
   const [singlesFilter, setSinglesFilter] = useState<'all' | 'staples' | 'new'>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<{ item: StoreItem | null; defaultKind: StoreItemKind } | null>(null);
+  const [reserveItem, setReserveItem] = useState<StoreItem | null>(null);
 
   const qtyTimersRef = useRef<Record<string, number>>({});
 
@@ -463,6 +465,27 @@ export function StoreTab({ isAdmin, onFormOpenChange }: StoreTabProps) {
                   )}
                 </div>
 
+                {kind === 'preorder' && !isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => setReserveItem(item)}
+                    style={{
+                      minHeight: 44,
+                      padding: '0 14px',
+                      borderRadius: 10,
+                      border: 'none',
+                      background: '#E0B84C',
+                      color: '#080B11',
+                      fontWeight: 700,
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    Reserve
+                  </button>
+                )}
+
                 {isAdmin && (
                   <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
                     <button
@@ -525,6 +548,9 @@ export function StoreTab({ isAdmin, onFormOpenChange }: StoreTabProps) {
             setEditing(null);
           }}
         />
+      )}
+      {reserveItem && (
+        <ReserveSheet item={reserveItem} onClose={() => setReserveItem(null)} />
       )}
     </div>
   );
