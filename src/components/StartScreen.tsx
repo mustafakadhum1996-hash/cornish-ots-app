@@ -1,10 +1,18 @@
-import { Calendar, ChevronRight, Edit2, User } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { Calendar, ChevronRight, Edit2, Package, User } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { HeroLogo } from './HeroLogo';
 import { formatEventDateTime, NextEventModal } from './NextEventModal';
+import { ReserveSheet } from './ReserveSheet';
 import './StartScreen.css';
 import type { Duelist, LeaderboardRow, NextEvent } from '../types';
 import { signInAdmin } from '../utils/cloud';
+import {
+  fetchStoreItems,
+  formatStorePrice,
+  loadCachedStoreItems,
+  saveCachedStoreItems,
+  type StoreItem,
+} from '../utils/storeItems';
 
 import { findDuelistByKonamiId, getCurrentPlayer, setCurrentPlayerId } from '../utils/playerIdentity';
 
@@ -22,6 +30,7 @@ interface StartScreenProps {
   onAdminTool?: (tool: 'players' | 'addPlayer' | 'import') => void;
   onOverlayChange?: (open: boolean) => void;
   waitingJudgeCount?: number;
+  onOpenStorePreorders?: () => void;
 }
 
 export function StartScreen({
@@ -34,8 +43,53 @@ export function StartScreen({
   onSignOut,
   onAdminTool,
   onOverlayChange,
+  onOpenStorePreorders,
 }: StartScreenProps) {
   const [showSheet, setShowSheet] = useState(false);
+  const [storeItems, setStoreItems] = useState<StoreItem[]>(() => loadCachedStoreItems());
+  const [reserveItem, setReserveItem] = useState<StoreItem | null>(null);
+  const [preorderImgErr, setPreorderImgErr] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    const refreshStore = async () => {
+      try {
+        const fresh = await fetchStoreItems();
+        if (!active) return;
+        setStoreItems(fresh);
+        saveCachedStoreItems(fresh);
+      } catch {
+        // Keep cached store items when offline
+      }
+    };
+    void refreshStore();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void refreshStore();
+    };
+    const onOnline = () => void refreshStore();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onOnline);
+    const id = window.setInterval(() => void refreshStore(), 60_000);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onOnline);
+      window.clearInterval(id);
+    };
+  }, []);
+
+  const featuredPreorder = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    return (
+      storeItems
+        .filter((i) => i.kind === 'preorder' && i.is_active && i.release_date && i.release_date >= today)
+        .sort((a, b) => (a.release_date ?? '').localeCompare(b.release_date ?? ''))[0] ?? null
+    );
+  }, [storeItems]);
+
+  useEffect(() => {
+    setPreorderImgErr(false);
+  }, [featuredPreorder?.image_url]);
   const [sheetTab, setSheetTab] = useState<'player' | 'admin'>('player');
   const [cardId, setCardId] = useState('');
   const [playerError, setPlayerError] = useState<string | null>(null);
@@ -253,6 +307,114 @@ export function StartScreen({
             </div>
           </div>
           {isAdmin && <Edit2 size={16} color="#38bdf8" />}
+        </div>
+      )}
+
+      {featuredPreorder && (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => onOpenStorePreorders?.()}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') onOpenStorePreorders?.();
+          }}
+          style={{
+            width: '100%',
+            background: '#0F1624',
+            border: '1px solid #6B5A22',
+            borderRadius: 16,
+            padding: 12,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
+            cursor: 'pointer',
+            boxSizing: 'border-box',
+          }}
+        >
+          {featuredPreorder.image_url && !preorderImgErr ? (
+            <img
+              src={featuredPreorder.image_url}
+              alt={featuredPreorder.name}
+              loading="lazy"
+              decoding="async"
+              onError={() => setPreorderImgErr(true)}
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 10,
+                objectFit: 'cover',
+                flexShrink: 0,
+                background: '#11192A',
+              }}
+            />
+          ) : (
+            <div
+              style={{
+                width: 64,
+                height: 64,
+                borderRadius: 10,
+                background: '#11192A',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <Package size={24} color="#A7ADBA" />
+            </div>
+          )}
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: 11,
+                fontWeight: 700,
+                letterSpacing: '0.08em',
+                color: '#E0B84C',
+              }}
+            >
+              STORE - PREORDER
+            </div>
+            <div
+              style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: '#F3F4F6',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+                marginTop: 2,
+              }}
+            >
+              {featuredPreorder.name}
+            </div>
+            <div style={{ fontSize: 12, color: '#A7ADBA', marginTop: 2 }}>
+              Releases {featuredPreorder.release_date}
+              {formatStorePrice(featuredPreorder.price)
+                ? ` - ${formatStorePrice(featuredPreorder.price)}`
+                : ''}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setReserveItem(featuredPreorder);
+            }}
+            style={{
+              minHeight: 44,
+              padding: '0 14px',
+              borderRadius: 10,
+              border: 'none',
+              background: '#E0B84C',
+              color: '#080B11',
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            Reserve
+          </button>
         </div>
       )}
 
@@ -486,6 +648,9 @@ export function StartScreen({
           onSwitchToEdit={() => setEventModal('edit')}
           onSave={(next) => onUpdateNextEvent?.(next)}
         />
+      )}
+      {reserveItem && (
+        <ReserveSheet item={reserveItem} onClose={() => setReserveItem(null)} />
       )}
     </main>
   );

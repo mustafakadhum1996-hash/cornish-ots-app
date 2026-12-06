@@ -678,6 +678,10 @@ export function App() {
             }))
           }
           onSignOut={handleLock}
+          onOpenStorePreorders={() => {
+            setMainTab('store');
+            setScreen('leaderboard');
+          }}
           onAdminTool={(tool) => {
             setRole('admin');
             setMainTab('leaderboard');
