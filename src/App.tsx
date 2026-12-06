@@ -612,6 +612,10 @@ export function App() {
         <BottomNav
           active={mainTab}
           onChange={(t) => {
+            if (t === mainTab) {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
             setMainTab(t);
             setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
           }}
@@ -629,6 +633,10 @@ export function App() {
           <BottomNav
             active={mainTab}
             onChange={(t) => {
+              if ((t as string) === (mainTab as string)) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+              }
               setMainTab(t);
               setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
             }}
@@ -700,6 +708,10 @@ export function App() {
           <BottomNav
             active={mainTab}
             onChange={(t) => {
+              if ((t as string) === (mainTab as string)) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+              }
               setMainTab(t);
               setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
             }}

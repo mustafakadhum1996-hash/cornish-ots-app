@@ -79,9 +79,12 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
           <button
             key={item.id}
             type="button"
+            aria-label={item.label}
+            aria-current={isActive ? 'page' : undefined}
             onClick={() => onChange(item.id)}
             style={{
               flex: 1,
+              minWidth: 0,
               minHeight: 52,
               background: 'none',
               border: 'none',
@@ -92,13 +95,22 @@ export function BottomNav({ active, onChange }: BottomNavProps) {
               justifyContent: 'center',
               gap: 3,
               color: isActive ? '#E0B84C' : '#A7ADBA',
-              fontSize: 11,
+              fontSize: 10,
               fontWeight: 600,
               cursor: 'pointer',
             }}
           >
             {item.icon}
-            <span>{item.label}</span>
+            <span
+              style={{
+                maxWidth: '100%',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {item.label}
+            </span>
           </button>
         );
       })}

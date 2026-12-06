@@ -85,6 +85,8 @@ function ItemThumb({
     <img
       src={src}
       alt={alt}
+      loading="lazy"
+      decoding="async"
       onError={() => setFailed(true)}
       style={{
         width: fullWidth ? '100%' : size,
@@ -107,6 +109,7 @@ export function StoreTab({ isAdmin, onFormOpenChange }: StoreTabProps) {
   const [stockFilter, setStockFilter] = useState<'all' | 'new' | 'low'>('all');
   const [singlesFilter, setSinglesFilter] = useState<'all' | 'staples' | 'new'>('all');
   const [search, setSearch] = useState('');
+  const [singlesLimit, setSinglesLimit] = useState(30);
   const [editing, setEditing] = useState<{ item: StoreItem | null; defaultKind: StoreItemKind } | null>(null);
   const [reserveItem, setReserveItem] = useState<StoreItem | null>(null);
 
@@ -366,7 +369,7 @@ export function StoreTab({ isAdmin, onFormOpenChange }: StoreTabProps) {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          {visibleItems.map((item, idx) => {
+          {(kind === 'single' ? visibleItems.slice(0, singlesLimit) : visibleItems).map((item, idx) => {
             const isFeaturePreorder = kind === 'preorder' && idx === 0;
             const priceStr = formatStorePrice(item.price);
             const soldOut = kind === 'stock' && item.qty === 0;
@@ -520,6 +523,24 @@ export function StoreTab({ isAdmin, onFormOpenChange }: StoreTabProps) {
               </div>
             );
           })}
+          {kind === 'single' && visibleItems.length > singlesLimit && (
+            <button
+              type="button"
+              onClick={() => setSinglesLimit((n) => n + 30)}
+              style={{
+                minHeight: 44,
+                borderRadius: 10,
+                border: '1px solid #2A354D',
+                background: '#11192A',
+                color: '#E0B84C',
+                fontWeight: 700,
+                fontSize: 14,
+                cursor: 'pointer',
+              }}
+            >
+              Show more ({visibleItems.length - singlesLimit} remaining)
+            </button>
+          )}
         </div>
       )}
 
