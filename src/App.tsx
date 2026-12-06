@@ -24,6 +24,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { DuelistProfileModal } from './components/DuelistProfileModal';
 import { BottomNav, type MainTab } from './components/BottomNav';
 import { FullScreenTimer } from './components/FullScreenTimer';
+import { HeadToHeadScreen } from './components/HeadToHeadScreen';
+import { ProfileTab } from './components/ProfileTab';
 import { initAdminPush, unregisterAdminPush } from './utils/adminPush';
 import { listenOpenTimer } from './utils/lockTimer';
 import { HallOfFameScreen } from './components/HallOfFameScreen';
@@ -86,6 +88,7 @@ export function App() {
   const [mainTab, setMainTab] = useState<MainTab>('home');
   const [leaderboardSubTab, setLeaderboardSubTab] = useState<'season' | 'hall'>('season');
   const [homeOverlayOpen, setHomeOverlayOpen] = useState(false);
+  const [h2hPlayer, setH2hPlayer] = useState<Duelist | null>(null);
   const [screen, setScreen] = useState<TopScreen>('start');
   const [cloudStatus, setCloudStatus] = useState<'connecting' | 'live' | 'offline'>(
     isCloudConfigured ? 'connecting' : 'offline',
@@ -581,8 +584,41 @@ export function App() {
     />
   ) : null;
 
-  if (mainTab === 'store' || mainTab === 'profile') {
-    const title = mainTab === 'store' ? 'Store' : 'Profile';
+  if (mainTab === 'profile') {
+    if (h2hPlayer) {
+      return (
+        <>
+          {judgeBanner}
+          <HeadToHeadScreen
+            player={h2hPlayer}
+            season={activeSeason}
+            duelists={state.duelists}
+            onBack={() => setH2hPlayer(null)}
+          />
+        </>
+      );
+    }
+    return (
+      <>
+        {judgeBanner}
+        <ProfileTab
+          duelists={state.duelists}
+          season={activeSeason}
+          leaderboard={leaderboard}
+          onOpenHeadToHead={(p) => setH2hPlayer(p)}
+        />
+        <BottomNav
+          active={mainTab}
+          onChange={(t) => {
+            setMainTab(t);
+            setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
+          }}
+        />
+      </>
+    );
+  }
+
+  if (mainTab === 'store') {
     return (
       <>
         {judgeBanner}
@@ -607,7 +643,7 @@ export function App() {
               maxWidth: 340,
             }}
           >
-            <h2 style={{ margin: '0 0 6px', fontSize: 18, color: '#f1f5f9' }}>{title}</h2>
+            <h2 style={{ margin: '0 0 6px', fontSize: 18, color: '#f1f5f9' }}>Store</h2>
             <p style={{ margin: 0, fontSize: 14, color: '#A7ADBA' }}>Coming soon</p>
           </div>
         </div>
