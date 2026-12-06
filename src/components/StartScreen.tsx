@@ -19,7 +19,7 @@ interface StartScreenProps {
   nextEvent?: NextEvent | null;
   onUpdateNextEvent?: (next: NextEvent | null) => void;
   onSignOut?: () => void;
-  onAdminTool?: (tool: 'record' | 'addPlayer' | 'import') => void;
+  onAdminTool?: (tool: 'players' | 'addPlayer' | 'import') => void;
   onOverlayChange?: (open: boolean) => void;
   waitingJudgeCount?: number;
 }
@@ -342,9 +342,9 @@ export function StartScreen({
             <button
               type="button"
               className="btn btn-sm btn-gold"
-              onClick={() => onAdminTool?.('record')}
+              onClick={() => onAdminTool?.('players')}
             >
-              Record event
+              Players
             </button>
             <button
               type="button"

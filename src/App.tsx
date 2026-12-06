@@ -680,9 +680,14 @@ export function App() {
           onSignOut={handleLock}
           onAdminTool={(tool) => {
             setRole('admin');
+            setMainTab('leaderboard');
+            setLeaderboardSubTab('season');
             setScreen('leaderboard');
-            if (tool === 'record' || tool === 'import') setActiveTab('rounds');
-            else if (tool === 'addPlayer') setShowAddPlayer(true);
+            if (tool === 'players') setActiveTab('roster');
+            else if (tool === 'addPlayer') {
+              setActiveTab('roster');
+              setShowAddPlayer(true);
+            } else if (tool === 'import') setActiveTab('rounds');
           }}
           onOverlayChange={setHomeOverlayOpen}
           waitingJudgeCount={canEdit ? waitingJudgeCalls.length : 0}
