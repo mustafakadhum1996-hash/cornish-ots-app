@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DuelistProfileModal } from './components/DuelistProfileModal';
+import { BottomNav, type MainTab } from './components/BottomNav';
 import { FullScreenTimer } from './components/FullScreenTimer';
 import { initAdminPush, unregisterAdminPush } from './utils/adminPush';
 import { listenOpenTimer } from './utils/lockTimer';
@@ -82,6 +83,9 @@ type ActiveTab = 'leaderboard' | 'rounds' | 'meta' | 'roster';
 export function App() {
   const [state, setState] = useState<StoreAppState>(() => loadStoreState());
   const [role, setRole] = useState<AppRole>('viewer');
+  const [mainTab, setMainTab] = useState<MainTab>('home');
+  const [leaderboardSubTab, setLeaderboardSubTab] = useState<'season' | 'hall'>('season');
+  const [homeOverlayOpen, setHomeOverlayOpen] = useState(false);
   const [screen, setScreen] = useState<TopScreen>('start');
   const [cloudStatus, setCloudStatus] = useState<'connecting' | 'live' | 'offline'>(
     isCloudConfigured ? 'connecting' : 'offline',
@@ -451,6 +455,16 @@ export function App() {
   }, []);
 
   const navigateToScreen = (next: TopScreen) => {
+    if (next === 'start') setMainTab('home');
+    else if (next === 'leaderboard') {
+      setMainTab('leaderboard');
+      setLeaderboardSubTab('season');
+    } else if (next === 'hall') {
+      setMainTab('leaderboard');
+      setLeaderboardSubTab('hall');
+    } else if (next === 'timer') {
+      setMainTab('timer');
+    }
     if (next !== 'start' && screen === 'start') {
       window.history.pushState({ screen: next }, '');
     }
@@ -473,6 +487,7 @@ export function App() {
 
   useEffect(() => {
     return listenOpenTimer(() => {
+      setMainTab('timer');
       setScreen('timer');
     });
   }, []);
@@ -481,6 +496,7 @@ export function App() {
     if (!canEdit || !isCloudConfigured) return;
     let cleanup: (() => void) | undefined;
     void initAdminPush(() => {
+      setMainTab('timer');
       setScreen('timer');
       void fetchRemoteState().then((remote) => {
         if (remote) {
@@ -562,7 +578,48 @@ export function App() {
     />
   ) : null;
 
-  if (screen === 'start') {
+  if (mainTab === 'store' || mainTab === 'profile') {
+    const title = mainTab === 'store' ? 'Store' : 'Profile';
+    return (
+      <>
+        {judgeBanner}
+        <div
+          style={{
+            minHeight: '100dvh',
+            background: '#080B11',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '24px 18px 80px',
+          }}
+        >
+          <div
+            style={{
+              background: '#0F1624',
+              border: '1px solid #1D3347',
+              borderRadius: 16,
+              padding: '24px 28px',
+              textAlign: 'center',
+              width: '100%',
+              maxWidth: 340,
+            }}
+          >
+            <h2 style={{ margin: '0 0 6px', fontSize: 18, color: '#f1f5f9' }}>{title}</h2>
+            <p style={{ margin: 0, fontSize: 14, color: '#A7ADBA' }}>Coming soon</p>
+          </div>
+        </div>
+        <BottomNav
+          active={mainTab}
+          onChange={(t) => {
+            setMainTab(t);
+            setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
+          }}
+        />
+      </>
+    );
+  }
+
+  if (mainTab === 'home') {
     return (
       <>
         {judgeBanner}
@@ -608,16 +665,69 @@ export function App() {
             if (tool === 'record' || tool === 'import') setActiveTab('rounds');
             else if (tool === 'addPlayer') setShowAddPlayer(true);
           }}
+          onOverlayChange={setHomeOverlayOpen}
           waitingJudgeCount={canEdit ? waitingJudgeCalls.length : 0}
         />
+        {!homeOverlayOpen && (
+          <BottomNav
+            active={mainTab}
+            onChange={(t) => {
+              setMainTab(t);
+              setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
+            }}
+          />
+        )}
       </>
     );
   }
 
-  if (screen === 'hall') {
+  if (mainTab === 'leaderboard' && leaderboardSubTab === 'hall') {
     return (
       <>
         {judgeBanner}
+      <div
+        style={{
+          margin: '8px 16px',
+          height: 40,
+          background: '#101622',
+          borderRadius: 999,
+          padding: 3,
+          display: 'flex',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setLeaderboardSubTab('season')}
+          style={{
+            flex: 1,
+            border: 'none',
+            borderRadius: 999,
+            background: '#E0B84C',
+            color: '#080B11',
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          Season
+        </button>
+        <button
+          type="button"
+          onClick={() => setLeaderboardSubTab('hall')}
+          style={{
+            flex: 1,
+            border: 'none',
+            borderRadius: 999,
+            background: 'transparent',
+            color: '#A7ADBA',
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Hall of Fame
+        </button>
+      </div>
       {syncBanner && (
         <div
           style={{
@@ -686,11 +796,54 @@ export function App() {
     );
   }
 
-  if (screen === 'timer') {
+  if (mainTab === 'timer') {
     const latestRound = activeSeason.rounds[activeSeason.rounds.length - 1];
     return (
       <>
         {judgeBanner}
+      <div
+        style={{
+          margin: '8px 16px',
+          height: 40,
+          background: '#101622',
+          borderRadius: 999,
+          padding: 3,
+          display: 'flex',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setLeaderboardSubTab('season')}
+          style={{
+            flex: 1,
+            border: 'none',
+            borderRadius: 999,
+            background: '#E0B84C',
+            color: '#080B11',
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          Season
+        </button>
+        <button
+          type="button"
+          onClick={() => setLeaderboardSubTab('hall')}
+          style={{
+            flex: 1,
+            border: 'none',
+            borderRadius: 999,
+            background: 'transparent',
+            color: '#A7ADBA',
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Hall of Fame
+        </button>
+      </div>
       {syncBanner && (
         <div
           style={{
@@ -741,6 +894,49 @@ export function App() {
   return (
     <div className={`app-shell ${tvMode ? 'tv-mode' : ''}`}>
       {judgeBanner}
+      <div
+        style={{
+          margin: '8px 16px',
+          height: 40,
+          background: '#101622',
+          borderRadius: 999,
+          padding: 3,
+          display: 'flex',
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => setLeaderboardSubTab('season')}
+          style={{
+            flex: 1,
+            border: 'none',
+            borderRadius: 999,
+            background: '#E0B84C',
+            color: '#080B11',
+            fontSize: 13,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          Season
+        </button>
+        <button
+          type="button"
+          onClick={() => setLeaderboardSubTab('hall')}
+          style={{
+            flex: 1,
+            border: 'none',
+            borderRadius: 999,
+            background: 'transparent',
+            color: '#A7ADBA',
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Hall of Fame
+        </button>
+      </div>
       {syncBanner && (
         <div
           style={{
@@ -1274,6 +1470,13 @@ export function App() {
           </button>
         </nav>
       )}
+      <BottomNav
+        active={mainTab}
+        onChange={(t) => {
+          setMainTab(t);
+          setScreen(t === 'home' ? 'start' : t === 'timer' ? 'timer' : 'leaderboard');
+        }}
+      />
     </div>
   );
 }

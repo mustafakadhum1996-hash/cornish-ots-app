@@ -2,7 +2,7 @@
   min-height: 100dvh;
   background: #080b11;
   color: #f1f5f9;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 18px calc(20px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 18px calc(76px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   gap: 12px;

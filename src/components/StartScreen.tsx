@@ -1,5 +1,5 @@
-import { ArrowRight, Calendar, ChevronRight, Clock, Edit2, Trophy, User } from 'lucide-react';
-import { useState } from 'react';
+import { Calendar, ChevronRight, Edit2, User } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { HeroLogo } from './HeroLogo';
 import { formatEventDateTime, NextEventModal } from './NextEventModal';
 import './StartScreen.css';
@@ -20,6 +20,7 @@ interface StartScreenProps {
   onUpdateNextEvent?: (next: NextEvent | null) => void;
   onSignOut?: () => void;
   onAdminTool?: (tool: 'record' | 'addPlayer' | 'import') => void;
+  onOverlayChange?: (open: boolean) => void;
   waitingJudgeCount?: number;
 }
 
@@ -32,7 +33,7 @@ export function StartScreen({
   onUpdateNextEvent,
   onSignOut,
   onAdminTool,
-  waitingJudgeCount = 0,
+  onOverlayChange,
 }: StartScreenProps) {
   const [showSheet, setShowSheet] = useState(false);
   const [sheetTab, setSheetTab] = useState<'player' | 'admin'>('player');
@@ -41,6 +42,10 @@ export function StartScreen({
   const [player, setPlayer] = useState<Duelist | null>(() => getCurrentPlayer(duelists));
   const [showPlayerMenu, setShowPlayerMenu] = useState(false);
   const [eventModal, setEventModal] = useState<'view' | 'edit' | null>(null);
+
+  useEffect(() => {
+    onOverlayChange?.(showSheet || eventModal !== null);
+  }, [showSheet, eventModal, onOverlayChange]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +90,6 @@ export function StartScreen({
     }
   };
 
-  const activeDuelistCount = duelists.length;
   const hasPodium = leaderboard.length >= 3 && leaderboard.some((r) => r.roundsPlayed > 0);
   const playerRow = player ? leaderboard.find((r) => r.duelist.id === player.id) ?? null : null;
   const firstName = player ? player.name.split(' ')[0] : '';
@@ -360,42 +364,7 @@ export function StartScreen({
         </div>
       )}
 
-      <button
-        type="button"
-        className="home-main-btn"
-        onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'leaderboard')}
-      >
-        <span>
-          <b>LEADERBOARD</b>
-          <small>{activeDuelistCount} duelists · full standings</small>
-        </span>
-        <ArrowRight size={22} />
-      </button>
-
-      <div className="home-two">
-        <button
-          type="button"
-          className="home-sec-btn"
-          onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'hall')}
-        >
-          <Trophy size={22} color="#f6d365" />
-          <span>Hall of Fame</span>
-        </button>
-        <button
-          type="button"
-          className="home-sec-btn timer"
-          onClick={() => onEnter(isAdmin ? 'admin' : 'viewer', 'timer')}
-        >
-          <Clock size={22} color="#38bdf8" />
-          <span>
-            <span>
-              Timer
-              {isAdmin && waitingJudgeCount > 0 ? ` (${waitingJudgeCount})` : ''}
-            </span>
-            <small>Round clock</small>
-          </span>
-        </button>
-      </div>
+      <div className="home-spacer" />
 
       {showSheet && (
         <div
