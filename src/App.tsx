@@ -720,53 +720,68 @@ export function App() {
     );
   }
 
+  const renderLeaderboardSwitch = () => (
+    <div
+      role="tablist"
+      aria-label="Leaderboard view"
+      style={{
+        margin: '8px 16px',
+        height: 40,
+        background: '#101622',
+        borderRadius: 999,
+        padding: 3,
+        display: 'flex',
+        alignItems: 'center',
+      }}
+    >
+      <button
+        type="button"
+        role="tab"
+        aria-selected={leaderboardSubTab === 'season'}
+        onClick={() => setLeaderboardSubTab('season')}
+        style={{
+          flex: 1,
+          minHeight: 44,
+          border: 'none',
+          borderRadius: 999,
+          background: leaderboardSubTab === 'season' ? '#E0B84C' : 'transparent',
+          color: leaderboardSubTab === 'season' ? '#080B11' : '#A7ADBA',
+          fontSize: 13,
+          fontWeight: leaderboardSubTab === 'season' ? 700 : 600,
+          cursor: 'pointer',
+          transition: 'background 150ms ease',
+        }}
+      >
+        Season
+      </button>
+      <button
+        type="button"
+        role="tab"
+        aria-selected={leaderboardSubTab === 'hall'}
+        onClick={() => setLeaderboardSubTab('hall')}
+        style={{
+          flex: 1,
+          minHeight: 44,
+          border: 'none',
+          borderRadius: 999,
+          background: leaderboardSubTab === 'hall' ? '#E0B84C' : 'transparent',
+          color: leaderboardSubTab === 'hall' ? '#080B11' : '#A7ADBA',
+          fontSize: 13,
+          fontWeight: leaderboardSubTab === 'hall' ? 700 : 600,
+          cursor: 'pointer',
+          transition: 'background 150ms ease',
+        }}
+      >
+        Hall of Fame
+      </button>
+    </div>
+  );
+
   if (mainTab === 'leaderboard' && leaderboardSubTab === 'hall') {
     return (
       <>
         {judgeBanner}
-      <div
-        style={{
-          margin: '8px 16px',
-          height: 40,
-          background: '#101622',
-          borderRadius: 999,
-          padding: 3,
-          display: 'flex',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setLeaderboardSubTab('season')}
-          style={{
-            flex: 1,
-            border: 'none',
-            borderRadius: 999,
-            background: '#E0B84C',
-            color: '#080B11',
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          Season
-        </button>
-        <button
-          type="button"
-          onClick={() => setLeaderboardSubTab('hall')}
-          style={{
-            flex: 1,
-            border: 'none',
-            borderRadius: 999,
-            background: 'transparent',
-            color: '#A7ADBA',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Hall of Fame
-        </button>
-      </div>
+        {renderLeaderboardSwitch()}
       {syncBanner && (
         <div
           style={{
@@ -896,49 +911,7 @@ export function App() {
   return (
     <div className={`app-shell ${tvMode ? 'tv-mode' : ''}`}>
       {judgeBanner}
-      <div
-        style={{
-          margin: '8px 16px',
-          height: 40,
-          background: '#101622',
-          borderRadius: 999,
-          padding: 3,
-          display: 'flex',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setLeaderboardSubTab('season')}
-          style={{
-            flex: 1,
-            border: 'none',
-            borderRadius: 999,
-            background: '#E0B84C',
-            color: '#080B11',
-            fontSize: 13,
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          Season
-        </button>
-        <button
-          type="button"
-          onClick={() => setLeaderboardSubTab('hall')}
-          style={{
-            flex: 1,
-            border: 'none',
-            borderRadius: 999,
-            background: 'transparent',
-            color: '#A7ADBA',
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          Hall of Fame
-        </button>
-      </div>
+      {renderLeaderboardSwitch()}
       {syncBanner && (
         <div
           style={{
